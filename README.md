@@ -4,9 +4,7 @@
 
 Play MIDI songs on a player piano from your phone. A Raspberry Pi sits by the piano, and any phone, tablet or computer on your Wi-Fi controls it in the web browser: nothing to install on the phone.
 
-```
-Phone or computer (browser) --Wi-Fi--> Raspberry Pi by the piano --USB MIDI cable--> piano's MIDI IN
-```
+**Phone or computer** → Wi-Fi → **Raspberry Pi** by the piano → USB MIDI cable → **the piano's MIDI IN**
 
 - **Library:** search by title, composer or album; genres from your folder names; favorites, recently played, "don't like"; filters for piano-only or band songs and for slow, medium or fast songs.
 - **Playing:** shuffle, repeat, a queue you can drag, swipe and undo, playlists.
