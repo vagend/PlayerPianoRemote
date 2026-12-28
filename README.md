@@ -1,5 +1,7 @@
 # Player Piano Remote
 
+![Player Piano Remote on three phones: the Library, Now playing and the queue](docs/hero.png)
+
 Play MIDI songs on a player piano from your phone. A Raspberry Pi sits by the piano, and any phone, tablet or computer on your Wi-Fi controls it in the web browser: nothing to install on the phone.
 
 ```
@@ -17,6 +19,27 @@ Phone or computer (browser) --Wi-Fi--> Raspberry Pi by the piano --USB MIDI cabl
 It was built for, and tested on, one piano: a **Yamaha Disklavier grand with the DKC100XG control unit**, with a Raspberry Pi Zero W. It should work with any piano or keyboard that has a 5-pin **MIDI IN**, but other pianos haven't been tried. Issues and fixes are welcome.
 
 **No songs are included.** You add your own (see "Adding songs").
+
+## Screenshots
+
+<table>
+<tr>
+<td align="center"><img src="docs/now.png" width="230" alt="Now playing"><br><b>Now playing</b><br>Controls, and what plays next</td>
+<td align="center"><img src="docs/queue.png" width="230" alt="Queue"><br><b>Queue</b><br>Drag to reorder, swipe to remove</td>
+<td align="center"><img src="docs/library.png" width="230" alt="Library"><br><b>Library</b><br>Search, genres and filters</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/playlists.png" width="230" alt="Playlists"><br><b>Playlists</b><br>Favorites, recent, your own lists</td>
+<td align="center"><img src="docs/piano.png" width="230" alt="Piano settings"><br><b>Piano</b><br>Volume, quiet mode, connection</td>
+<td align="center"><img src="docs/now-ivory.png" width="230" alt="Now playing in the light Ivory theme"><br><b>Color themes</b><br>Dark walnut, light ivory and more</td>
+</tr>
+</table>
+
+On a computer, the same remote fits the wider window and adds **Add a folder of songs**:
+
+<img src="docs/computer.png" alt="The Library in a computer's browser" width="800">
+
+<sub>Screenshots use a demo library of public-domain pieces.</sub>
 
 ---
 
