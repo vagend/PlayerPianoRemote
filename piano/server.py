@@ -152,13 +152,36 @@ def page_stamp():
         return 0
 
 
+BT_MARK = "# piano-remote: Bluetooth off"
+
+
+def bluetooth_power():
+    """The remote's Bluetooth switch: whether the Pi's Bluetooth chip is set to be on, whether
+    it is on right now (the setting takes effect at the next start), and whether the switch
+    can be used (the installer sets it up)."""
+    configured_off = False
+    for c in ("/boot/firmware/config.txt", "/boot/config.txt"):
+        try:
+            with open(c, encoding="utf-8", errors="replace") as f:
+                configured_off = any(line.startswith(BT_MARK) for line in f)
+            break
+        except OSError:
+            continue
+    try:
+        chip_on = bool(os.listdir("/sys/class/bluetooth"))
+    except OSError:
+        chip_on = False
+    return {"on": not configured_off, "chipOn": chip_on,
+            "switchable": os.path.exists("/etc/systemd/system/piano-bluetooth@.service")}
+
+
 def status():
     s = player.status()
     s.update({
         "connected": output.connected, "device": output.port_name,
         "wantedDevice": settings.get("device"), "btAddress": settings.get("btAddress"),
         "btName": settings.get("btName"), "btConnecting": bt_state["connecting"],
-        "page": page_stamp(),
+        "page": page_stamp(), "bluetooth": bluetooth_power(),
     })
     for k in ("volume", "speakers", "softPedal", "quiet", "quietMax", "softFloor", "quietNight", "nightStart", "nightEnd",
               "speed", "transpose", "allPartsOnPiano", "songSounds", "pianoChannel", "skipDrums", "repeat", "shuffle"):
@@ -553,6 +576,22 @@ class Handler(BaseHTTPRequestHandler):
             if r.returncode:
                 return self.error("Couldn't start the update: " + (r.stderr or r.stdout).strip()[-200:])
             log.write("Update check started from the remote.")
+            return self.send(body={})
+        if path == "/api/bluetooth/power":
+            on = bool(b.get("on"))
+            if not bluetooth_power()["switchable"]:
+                return self.error("The Bluetooth switch needs the newest installer: install the update first.")
+            if not on:  # nothing uses Bluetooth after this: stop reconnecting the adapter
+                settings["btAddress"], settings["btName"] = "", ""
+                save_settings()
+            player.stop()
+            output.all_notes_off(every_key=True)
+            r = subprocess.run(["sudo", "-n", "/usr/bin/systemctl", "start", "--no-block",
+                                "piano-bluetooth@%s.service" % ("on" if on else "off")],
+                               capture_output=True, text=True, timeout=20)
+            if r.returncode:
+                return self.error("Couldn't switch Bluetooth: " + (r.stderr or r.stdout).strip()[-200:])
+            log.write("Bluetooth switched %s from the remote: restarting the Pi." % ("on" if on else "off"))
             return self.send(body={})
         if path == "/api/songs/import":
             if not os.path.isdir(os.path.join(REPO, ".git")):

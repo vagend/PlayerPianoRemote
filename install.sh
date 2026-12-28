@@ -40,9 +40,13 @@ fi
 python3 -c "import mido, rtmidi" 2>/dev/null || {
   echo "Couldn't install the MIDI libraries (mido and rtmidi). Check the Pi is online and run this script again."; exit 1; }
 
-step "Turning Bluetooth on..."
-rfkill unblock bluetooth 2>/dev/null || true
-systemctl enable --now bluetooth
+if grep -qs "^# piano-remote: Bluetooth off" /boot/firmware/config.txt /boot/config.txt; then
+  step "Bluetooth is switched off in the remote: leaving it off."
+else
+  step "Turning Bluetooth on..."
+  rfkill unblock bluetooth 2>/dev/null || true
+  systemctl enable --now bluetooth
+fi
 echo snd-seq > /etc/modules-load.d/piano-remote.conf   # the MIDI system Bluetooth MIDI devices appear in
 modprobe snd-seq 2>/dev/null || true
 
@@ -66,6 +70,8 @@ usermod -aG audio,bluetooth "$USER_NAME"
 SUDOERS=/etc/sudoers.d/piano-remote
 { echo "$USER_NAME ALL=(root) NOPASSWD: /usr/bin/bluetoothctl"
   echo "$USER_NAME ALL=(root) NOPASSWD: /usr/bin/systemctl start --no-block piano-update-now.service"
+  echo "$USER_NAME ALL=(root) NOPASSWD: /usr/bin/systemctl start --no-block piano-bluetooth@off.service"
+  echo "$USER_NAME ALL=(root) NOPASSWD: /usr/bin/systemctl start --no-block piano-bluetooth@on.service"
 } > "$SUDOERS.tmp"
 chmod 440 "$SUDOERS.tmp"
 visudo -cf "$SUDOERS.tmp" >/dev/null && mv "$SUDOERS.tmp" "$SUDOERS"
@@ -89,6 +95,16 @@ AmbientCapabilities=CAP_NET_BIND_SERVICE
 
 [Install]
 WantedBy=multi-user.target
+UNIT
+
+# The remote's Bluetooth switch: turns the chip off or on, then restarts the Pi.
+cat > /etc/systemd/system/piano-bluetooth@.service <<UNIT
+[Unit]
+Description=Piano Remote: Bluetooth %i, then restart
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash $APP/bt_power.sh %i
 UNIT
 
 # Wi-Fi power saving makes the Wi-Fi chip nap and answer late. Same fix as on the music Pis.

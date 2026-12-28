@@ -438,6 +438,11 @@
         <button class="btn" id="reconnect" type="button">Reconnect</button>
         <button class="btn pri" id="test" type="button">Play a test scale</button>
       </div>
+      <div class="tog">
+        <span style="color:var(--muted)" data-icon="bt"></span>
+        <div><b>Bluetooth</b><span class="muted" id="btPowerText"></span></div>
+        <button class="sw" id="btPowerSw" type="button" role="switch" aria-label="Bluetooth"><span></span></button>
+      </div>
     </div>
 
     <div class="card">
@@ -447,7 +452,7 @@
       <div><button class="btn" id="resetSound" type="button">Reset tempo and transpose</button></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="btCard">
       <div class="lbl big">Bluetooth MIDI adapter</div>
       <div class="muted" id="btCurrent">None chosen yet.</div>
       <div class="row-flex">
@@ -611,6 +616,7 @@ const ICON = {
   check: SVG('<path d="M5 12l5 5 9-10"/>', { s: 18, w: 3 }),
   dots: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg>',
   grip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 12h16M4 16h16"/></svg>',
+  bt: SVG('<path d="M7 7l10 10-5 5V2l5 5L7 17"/>', { s: 20 }),
   moon: SVG('<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>', { s: 20 }),
   trash: SVG('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', { s: 18 }),
   tabNow: SVG('<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/>', { s: 24 }),
@@ -775,6 +781,17 @@ function render() {
   $('speedOut').textContent = $('speed').value + '%';
   const tr = +$('transpose').value; $('transposeOut').textContent = (tr > 0 ? '+' : '') + tr;
   $('softFloorOut').textContent = $('softFloor').value;
+  const bp = s.bluetooth || {};
+  if (bp.switchable !== undefined) {
+    const pending = bp.on !== bp.chipOn;
+    $('btPowerSw').classList.toggle('on', !!bp.on); $('btPowerSw').setAttribute('aria-checked', !!bp.on);
+    $('btPowerSw').disabled = !bp.switchable;
+    $('btPowerText').textContent = !bp.switchable ? 'Install the newest update to use this switch.'
+      : pending ? 'Set to ' + (bp.on ? 'on' : 'off') + ' at the Pi\u2019s next start.'
+      : bp.on ? 'On: needed only for a Bluetooth MIDI adapter. With a USB MIDI cable, turn it off so Wi-Fi has the Pi\u2019s radio to itself.'
+      : 'Off: Wi-Fi has the Pi\u2019s radio to itself. Turn it on to use a Bluetooth MIDI adapter.';
+    $('btCard').hidden = !bp.on;
+  }
   $('quietSw').classList.toggle('on', !!s.quiet); $('quietSw').setAttribute('aria-checked', !!s.quiet);
   $('softSw').classList.toggle('on', !!s.softPedal); $('softSw').setAttribute('aria-checked', !!s.softPedal);
   $('quietMaxRow').hidden = !s.quietNow;
@@ -1057,6 +1074,12 @@ $('repeatBtn').onclick = () => setting({ repeat: { all: 'one', one: 'off', off: 
 $('shuffleBtn').onclick = () => setting({ shuffle: !st.shuffle });
 $('npFav').onclick = () => st.song && toggleFav(st.song);
 $('npAdd').onclick = () => st.song && openSheet(st.song);
+$('btPowerSw').onclick = async () => {
+  const on = !(st.bluetooth && st.bluetooth.on);
+  if (!confirm('Turn Bluetooth ' + (on ? 'on' : 'off') + '? The Pi restarts to switch it, which takes about 2 minutes. A song that\u2019s playing stops.')) return;
+  await act('/api/bluetooth/power', { on });
+  toast('Restarting the Pi\u2026 The remote reconnects by itself in about 2 minutes.');
+};
 $('quietSw').onclick = () => setting({ quiet: !st.quiet, quietNow: !st.quiet || (st.quietNow && !st.quiet) });
 $('softSw').onclick = () => setting({ softPedal: !st.softPedal });
 $('nightSw').onclick = () => setting({ quietNight: !st.quietNight });

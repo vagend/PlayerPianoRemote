@@ -83,6 +83,7 @@ Plan on about 45 minutes. Most of it is waiting.
 4. Tap **Play a test scale**. The piano plays a C major scale up and down.
    - **Silent?** Swap the cable's two plugs. Still silent: change **Piano's MIDI channel** (most player pianos listen on 1; some on 2 or 3).
    - **With a Bluetooth adapter instead:** tap **Find Bluetooth MIDI devices**, then **Use this** next to your adapter. Close any phone app using the adapter first: it talks to one device at a time.
+5. **With a cable, turn Bluetooth off:** in the same card, switch **Bluetooth** off. The Pi restarts (about 2 minutes), and Wi-Fi gets the Pi's single radio to itself, so the remote responds faster. Switch it back on there to use a Bluetooth adapter.
 
 **On a Yamaha Disklavier:** the control unit decides which MIDI channels play on the keys; the rest play through its speakers. On the DKC100XG it's FUNCTION > MIDI SETUP > MIDI IN: **PIANO PART CH=01** is the setting the remote expects. Leave "DELAY IN (500ms)" on: it keeps the keys and the speakers in step.
 
