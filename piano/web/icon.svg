@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a2a1c"/><stop offset="1" stop-color="#140f0a"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f3cf7a"/><stop offset="1" stop-color="#c58f2e"/>
+    </linearGradient>
+    <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#e9dcc3"/>
+    </linearGradient>
+    <linearGradient id="ebony" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b2420"/><stop offset="1" stop-color="#0b0908"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- beamed eighth notes -->
+  <g fill="url(#brass)">
+    <path d="M214 88 L344 64 L344 92 L214 116 Z"/>
+    <rect x="202" y="96" width="14" height="128" rx="3"/>
+    <rect x="332" y="72" width="14" height="128" rx="3"/>
+    <ellipse cx="186" cy="226" rx="32" ry="23" transform="rotate(-22 186 226)"/>
+    <ellipse cx="316" cy="202" rx="32" ry="23" transform="rotate(-22 316 202)"/>
+  </g>
+  <!-- keyboard -->
+  <g transform="translate(0 282)">
+    <rect x="0" y="-8" width="512" height="10" fill="url(#brass)"/>
+    <g fill="url(#ivory)" stroke="#140f0a" stroke-width="6">
+      <rect x="-6" y="2" width="92" height="240" rx="8"/>
+      <rect x="86" y="2" width="85" height="240" rx="8"/>
+      <rect x="171" y="2" width="85" height="240" rx="8"/>
+      <rect x="256" y="2" width="85" height="240" rx="8"/>
+      <rect x="341" y="2" width="85" height="240" rx="8"/>
+      <rect x="426" y="2" width="92" height="240" rx="8"/>
+    </g>
+    <g fill="url(#ebony)">
+      <rect x="58" y="2" width="56" height="140" rx="6"/>
+      <rect x="143" y="2" width="56" height="140" rx="6"/>
+      <rect x="313" y="2" width="56" height="140" rx="6"/>
+      <rect x="398" y="2" width="56" height="140" rx="6"/>
+    </g>
+  </g>
+</svg>

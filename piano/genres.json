@@ -1,0 +1,76 @@
+{
+ "_how": "Each folder name (any level, not case-sensitive) gets a genre and the album name the remote shows. A folder not listed here becomes a genre of its own (its top folder); songs in no folder are under Other. After editing, restart: sudo systemctl restart piano-remote",
+ "genres": [
+  "Christmas",
+  "Classical",
+  "Standards",
+  "Easy listening",
+  "Broadway & film",
+  "Pop",
+  "Gospel & sacred"
+ ],
+ "folders": {
+  "Christmas": {
+   "genre": "Christmas",
+   "name": "Christmas"
+  },
+  "Classical": {
+   "genre": "Classical",
+   "name": "Classical"
+  },
+  "Standards": {
+   "genre": "Standards",
+   "name": "Standards"
+  },
+  "Easy listening": {
+   "genre": "Easy listening",
+   "name": "Easy listening"
+  },
+  "Broadway & film": {
+   "genre": "Broadway & film",
+   "name": "Broadway & film"
+  },
+  "Pop": {
+   "genre": "Pop",
+   "name": "Pop"
+  },
+  "Gospel & sacred": {
+   "genre": "Gospel & sacred",
+   "name": "Gospel & sacred"
+  }
+ },
+ "_how2": "composers: songs whose composer contains one of these names move to that genre, unless their folder is Christmas or Gospel & sacred.",
+ "composers": {
+  "Classical": [
+   "Bach",
+   "Beethoven",
+   "Brahms",
+   "Chopin",
+   "Debussy",
+   "Dvorak",
+   "Dvořák",
+   "Grieg",
+   "Handel",
+   "Haydn",
+   "Liszt",
+   "Mendelssohn",
+   "Mozart",
+   "Mussorgsky",
+   "Paderewski",
+   "Rachmaninoff",
+   "Rachmaninov",
+   "Ravel",
+   "Satie",
+   "Scarlatti",
+   "Schubert",
+   "Schumann",
+   "Scriabin",
+   "Tchaikovsky",
+   "Granados",
+   "Albeniz",
+   "Albéniz",
+   "Moszkowski",
+   "Godowsky"
+  ]
+ }
+}

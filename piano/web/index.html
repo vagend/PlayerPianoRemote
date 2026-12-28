@@ -1,0 +1,1671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16130f" id="themeColor">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Piano">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+<title>Piano Remote</title>
+<style>
+  /* Color themes: each sets the same variables. Walnut is the standard look. */
+  :root, .t-walnut { --bg:#16130F; --panel:#221D17; --line:#3A3128; --ink:#F4ECDC; --muted:#A89982; --soft:#C9BBA3; --acc:#D9A441;
+    --accink:#1B1408; --btn:#2C251D; --field:#0F0D0A; --nav:#1C1813; --faint:#8D7F6A; --heart:#E0705A; --grab:#4A4036; }
+  .t-ivory { --bg:#F7F3EA; --panel:#FFFFFF; --line:#E2D9C8; --ink:#1E1A14; --muted:#6E6455; --soft:#4E4638; --acc:#A8741A;
+    --accink:#FFFFFF; --btn:#EFE8DA; --field:#FFFFFF; --nav:#FBF8F1; --faint:#8A806F; --heart:#C8503A; --grab:#CFC5B2; }
+  .t-ebony { --bg:#000000; --panel:#121212; --line:#2A2A2A; --ink:#FFFFFF; --muted:#A0A0A0; --soft:#D0D0D0; --acc:#FFFFFF;
+    --accink:#000000; --btn:#1E1E1E; --field:#0A0A0A; --nav:#0A0A0A; --faint:#808080; --heart:#FF6B6B; --grab:#444444; }
+  .t-midnight { --bg:#0E1524; --panel:#16203A; --line:#263352; --ink:#E8EEFA; --muted:#93A2C2; --soft:#BAC6DE; --acc:#7AB0FF;
+    --accink:#0B1530; --btn:#1D2944; --field:#0A101C; --nav:#111A2D; --faint:#76849F; --heart:#FF8A80; --grab:#33415F; }
+  .t-rosewood { --bg:#1A1012; --panel:#26181B; --line:#3E272C; --ink:#F6E8EA; --muted:#B59A9F; --soft:#D6BFC3; --acc:#E58A95;
+    --accink:#2A0E13; --btn:#321F23; --field:#120B0C; --nav:#1F1316; --faint:#957B80; --heart:#FF9AA5; --grab:#4E353A; }
+  .t-forest { --bg:#0F1A14; --panel:#16251D; --line:#25392D; --ink:#E9F3EC; --muted:#97AE9F; --soft:#BCD0C2; --acc:#86C79C;
+    --accink:#0B2414; --btn:#1D3026; --field:#0A120D; --nav:#122019; --faint:#7A9282; --heart:#F08C78; --grab:#33493B; }
+  .t-contrast { --bg:#000000; --panel:#000000; --line:#FFFFFF; --ink:#FFFFFF; --muted:#FFFFFF; --soft:#FFFFFF; --acc:#FFD400;
+    --accink:#000000; --btn:#1A1A1A; --field:#000000; --nav:#000000; --faint:#FFFFFF; --heart:#FF5C5C; --grab:#FFFFFF; }
+
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  [hidden] { display:none !important; }
+  button, input, select { font-family:inherit; }
+  .app { max-width:560px; margin:0 auto; }
+  main { padding:calc(16px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom)); }
+  .view { display:flex; flex-direction:column; gap:14px; }
+  .hdr { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:44px; }
+  h1 { margin:0; font-size:26px; font-weight:700; letter-spacing:-.01em; }
+  h2 { margin:0; font-size:26px; font-weight:700; word-break:break-word; }
+  .pill { display:flex; align-items:center; gap:8px; border:1px solid var(--line); border-radius:999px; padding:8px 12px; font-size:13px;
+    color:var(--soft); background:none; cursor:pointer; max-width:60%; }
+  .pill span:last-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .dot { width:9px; height:9px; border-radius:50%; background:#d0604a; flex:none; }
+  .dot.on { background:#7fb069; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:16px; display:flex; flex-direction:column; gap:10px; }
+  .lbl { font-size:13px; color:var(--muted); font-weight:600; }
+  .card > .lbl.big { font-size:15px; color:var(--ink); }
+  .muted { font-size:13px; color:var(--muted); line-height:1.4; }
+  .note { font-size:12px; color:var(--faint); }
+  .row-flex { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .btn { border:1px solid var(--line); background:var(--btn); color:var(--ink); border-radius:12px; padding:0 14px; min-height:44px; font-size:15px;
+    cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+  .btn.pri { border:none; background:var(--acc); color:var(--accink); font-weight:650; }
+  .btn.red { border:none; background:#d0604a; color:#fff; font-weight:650; }
+  .btn.ghost { background:none; }
+  .btn.danger-text { background:none; color:#e0705a; }
+  .btn:disabled { opacity:.55; cursor:default; }
+  /* Pressed look for every button (iPhones show :active only with a touch listener, added below). */
+  button { -webkit-tap-highlight-color: transparent; transition: transform .06s, filter .06s; }
+  button:active:not(:disabled) { transform: scale(.96); filter: brightness(1.25); }
+  .round { width:52px; height:52px; border-radius:50%; border:1px solid var(--line); background:var(--btn); color:var(--ink); display:grid;
+    place-items:center; cursor:pointer; flex:none; }
+  .round.big { width:74px; height:74px; border:none; background:var(--acc); color:var(--accink); }
+  .round.warn { border-color:#6b3428; background:#2c1d18; color:#f09a85; }
+  .icon { width:44px; height:44px; flex:none; background:none; border:none; color:var(--muted); cursor:pointer; display:grid; place-items:center; border-radius:12px; }
+  .icon.fav { color:var(--heart); }
+  svg { display:block; }
+  .chips { display:flex; gap:8px; overflow-x:auto; margin:0 -16px; padding:0 16px 2px; scrollbar-width:none; }
+  .chips::-webkit-scrollbar { display:none; }
+  /* On a computer (mouse or trackpad) show every genre at once instead of a row to drag sideways */
+  body.desk .chips { flex-wrap:wrap; overflow:visible; margin:0; padding:0; }
+  .addrow { margin-top:-4px; }
+  .addrow .btn { min-height:36px; font-size:14px; }
+  .chip { flex:none; border:1px solid var(--line); background:none; color:var(--ink); border-radius:999px; padding:0 14px; height:36px; font-size:14px; cursor:pointer; }
+  .chip.on { background:var(--acc); border-color:var(--acc); color:var(--accink); font-weight:600; }
+  .seg { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); background:var(--field); border:1px solid var(--line); border-radius:12px; padding:3px; }
+  .seg button { border:none; background:none; color:var(--soft); border-radius:9px; height:36px; font-size:14px; cursor:pointer; }
+  .seg button.on { background:var(--btn); color:var(--ink); font-weight:650; }
+  .search { display:flex; align-items:center; gap:8px; background:var(--field); border:1px solid var(--line); border-radius:12px; padding:0 4px 0 12px; height:48px; color:var(--muted); }
+  .search input { flex:1; min-width:0; background:none; border:none; outline:none; color:var(--ink); font-size:16px; }
+  .search input::placeholder { color:var(--faint); }
+  .search input::-webkit-search-cancel-button { display:none; }
+  .text { background:var(--field); border:1px solid var(--line); border-radius:12px; height:48px; padding:0 12px; color:var(--ink); font-size:16px; min-width:0; }
+  .listhead { display:flex; align-items:center; gap:8px; }
+  .listhead .muted { flex:1; min-width:0; }
+  .list { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:2px 4px 2px 12px; }
+  .row { display:flex; align-items:center; gap:2px; border-bottom:1px solid var(--line); min-height:60px; }
+  .row:last-child { border-bottom:none; }
+  .row .main { flex:1; min-width:0; text-align:left; background:none; border:none; color:var(--ink); padding:10px 0; cursor:pointer; display:flex; align-items:center; gap:12px; }
+  .badge { width:34px; height:34px; flex:none; border-radius:9px; background:var(--btn); color:var(--muted); display:grid; place-items:center; font-size:13px; font-weight:650; }
+  .row.current .badge, .badge.on { background:var(--acc); color:var(--accink); }
+  .row.current .t b { color:var(--acc); font-weight:650; }
+  .t { display:flex; flex-direction:column; min-width:0; }
+  .t b { font-weight:500; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .t small { font-size:13px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .empty { padding:16px 4px; color:var(--muted); font-size:14px; }
+  .more { width:100%; margin-top:8px; }
+  .slider { display:grid; grid-template-columns:84px minmax(0,1fr) 52px; align-items:center; gap:10px; font-size:15px; color:var(--soft); }
+  .slider output { text-align:right; color:var(--ink); font-variant-numeric:tabular-nums; }
+  input[type=range] { width:100%; accent-color:var(--acc); margin:0; height:28px; }
+  .times { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .transport { display:flex; justify-content:center; align-items:center; gap:12px; }
+  .modes { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .modes .btn.on { border:none; background:var(--acc); color:var(--accink); font-weight:650; }
+  .sw { position:relative; width:52px; height:32px; border-radius:999px; border:none; background:var(--line); cursor:pointer; flex:none; padding:0; }
+  .sw span { position:absolute; top:3px; left:3px; width:26px; height:26px; border-radius:50%; background:var(--ink); transition:left .15s; }
+  .sw.on { background:var(--acc); }
+  .sw.on span { left:23px; background:var(--accink); }
+  .tog { display:flex; align-items:center; gap:12px; }
+  .tog > div { flex:1; min-width:0; }
+  .tog b { display:block; font-size:16px; font-weight:600; }
+  .sep { border-top:1px solid var(--line); margin:2px 0; }
+  .field { display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--muted); }
+  select { background:var(--field); color:var(--ink); border:1px solid var(--line); border-radius:12px; height:48px; padding:0 10px; font-size:16px; }
+  input[type=time] { background:var(--field); color:var(--ink); border:1px solid var(--line); border-radius:12px; height:44px; padding:0 10px; font-size:16px; }
+  .check { display:flex; gap:12px; align-items:flex-start; cursor:pointer; }
+  .check input { width:22px; height:22px; margin:0; accent-color:var(--acc); flex:none; }
+  .check span { display:flex; flex-direction:column; gap:2px; font-size:15px; }
+  .check small { font-size:13px; color:var(--muted); line-height:1.35; }
+  .banner { border-radius:14px; padding:12px 14px; font-size:14px; line-height:1.4; display:flex; flex-direction:column; gap:8px; }
+  .banner.bad { background:#3a1d16; border:1px solid #8a3b2c; color:#ffd9cf; }
+  .banner.bad .btn { align-self:flex-start; background:none; border-color:#8a3b2c; color:#ffd9cf; min-height:38px; }
+  .banner.good { background:#1f2a1b; border:1px solid #3d5a32; color:#cfe6c4; }
+  .banner.info { background:var(--panel); border:1px solid var(--acc); color:var(--ink); flex-direction:row; align-items:center; }
+  .banner.info span { flex:1; }
+  .status-line { display:flex; align-items:center; gap:12px; }
+  .status-line .dot { width:12px; height:12px; }
+  .status-line div { display:flex; flex-direction:column; }
+  .status-line small { font-size:13px; color:var(--muted); }
+  .bt { display:flex; align-items:center; gap:10px; border-top:1px solid var(--line); padding:10px 0; }
+  .bt div { flex:1; min-width:0; display:flex; flex-direction:column; }
+  .bt small { color:var(--muted); font-size:12px; }
+  .tag { display:inline-block; font-size:11px; font-weight:650; background:var(--acc); color:var(--accink); border-radius:6px; padding:1px 6px; margin-left:6px; }
+  .back { display:flex; align-items:center; gap:4px; color:var(--acc); background:none; border:none; font-size:15px; min-height:36px; padding:0; cursor:pointer; align-self:flex-start; }
+  .swatch { display:flex; flex:none; border-radius:10px; overflow:hidden; border:1px solid var(--line); }
+  .swatch span { width:16px; height:36px; }
+  .prow { display:flex; align-items:center; gap:12px; width:100%; min-height:58px; background:none; border:none; border-bottom:1px solid var(--line);
+    color:var(--ink); text-align:left; padding:8px 8px 8px 0; cursor:pointer; }
+  .prow:last-child { border-bottom:none; }
+  .sheetbg { position:fixed; inset:0; background:#000a; display:flex; flex-direction:column; justify-content:flex-end; z-index:20; }
+  .sheet { background:var(--panel); border-radius:22px 22px 0 0; border-top:1px solid var(--line); padding:10px 16px calc(24px + env(safe-area-inset-bottom));
+    display:flex; flex-direction:column; gap:12px; max-width:560px; width:100%; margin:0 auto; max-height:85vh; overflow-y:auto; }
+  .grab { width:40px; height:5px; border-radius:3px; background:var(--grab); align-self:center; flex:none; }
+  nav { position:fixed; left:0; right:0; bottom:0; background:var(--nav); border-top:1px solid var(--line); padding:8px 6px calc(10px + env(safe-area-inset-bottom)); z-index:10; }
+  nav .tabs { max-width:560px; margin:0 auto; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
+  /* mini player above the tabs, on every screen but Now playing */
+  .mini { position:fixed; left:0; right:0; bottom:calc(66px + env(safe-area-inset-bottom)); z-index:9; display:flex; justify-content:center; padding:0 8px 6px; }
+  .mini-in { display:flex; align-items:center; gap:10px; width:100%; max-width:560px; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:8px; box-shadow:0 6px 20px rgba(0,0,0,.35); }
+  .mini-art { width:42px; height:42px; border-radius:8px; flex:none; border:0; padding:0; background:linear-gradient(135deg,var(--acc),var(--panel)); cursor:pointer; }
+  .mini-info { flex:1; min-width:0; background:none; border:0; text-align:left; padding:0; color:var(--ink); cursor:pointer; }
+  .mini-where { font-size:12px; color:var(--acc); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mini-song { font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mini-ctl { width:44px; height:44px; border:0; border-radius:50%; background:none; flex:none; display:grid; place-items:center; color:var(--ink); cursor:pointer; }
+  .mini-ctl.pp { background:var(--ink); color:var(--bg); }
+  body.has-mini main { padding-bottom:calc(170px + env(safe-area-inset-bottom)); }
+  /* full-screen Now playing */
+  /* Now playing and Queue: full screen, like the home music remote */
+  body.fullscreen .mini { display:none; }
+  .view.full { max-width:480px; margin:0 auto; gap:14px; }
+  .fbar { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .fbar .down { width:44px; height:44px; border:0; border-radius:50%; background:var(--btn); display:grid; place-items:center; color:var(--ink); cursor:pointer; flex:none; }
+  .fbar .place { text-align:center; flex:1; min-width:0; background:none; border:0; padding:4px 0; color:var(--ink); }
+  .fbar .plbl { font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .fbar .chg { color:var(--acc); font-weight:700; letter-spacing:0; text-transform:none; }
+  .fbar .pname { font-weight:700; color:var(--acc); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .fbar .pname.off { color:var(--muted); }
+  #v-now .fbar .place { display:flex; align-items:center; justify-content:center; gap:7px; }
+  #v-now .fbar .pname { color:var(--ink); font-weight:600; font-size:15px; }
+  .cdot { width:9px; height:9px; border-radius:50%; background:var(--bad, #d9604a); flex:none; }
+  .cdot.on { background:#7cbf6a; }
+  .pillbtn { border:0; border-radius:999px; background:var(--btn); color:var(--ink); min-height:36px; padding:0 14px; font-size:15px; font-weight:600; cursor:pointer; }
+  .bigart { width:100%; aspect-ratio:1; border-radius:18px; margin-top:6px; display:grid; place-items:center; color:rgba(255,255,255,.55);
+    background:linear-gradient(145deg,var(--acc),var(--panel) 80%); box-shadow:0 18px 50px rgba(0,0,0,.4); }
+  .bigart > span { display:block; width:30%; }
+  .bigart svg { width:100%; height:auto; display:block; }
+  .meta { display:flex; align-items:flex-start; gap:6px; }
+  .meta .t { font-size:22px; font-weight:700; text-wrap:balance; }
+  .meta .a { color:var(--muted); font-size:16px; margin-top:2px; }
+  .prog input { accent-color:var(--ink); height:24px; }
+  .transport { display:flex; align-items:center; justify-content:space-between; padding:0 4px; }
+  .transport button { border:0; background:none; border-radius:50%; display:grid; place-items:center; color:var(--ink); cursor:pointer; padding:0; }
+  .transport .tbtn { width:60px; height:60px; }
+  .transport .tbtn svg { width:34px; height:34px; }
+  .transport .big { width:76px; height:76px; background:var(--ink); color:var(--bg); }
+  .transport .big svg { width:36px; height:36px; }
+  .transport .mode { position:relative; width:46px; height:46px; color:var(--muted); }
+  .transport .mode svg { width:22px; height:22px; }
+  .transport .mode.on { color:var(--acc); }
+  .transport .mode.on::after { content:""; position:absolute; bottom:4px; left:50%; width:4px; height:4px; margin-left:-2px; border-radius:50%; background:var(--acc); }
+  .transport .mode .one { position:absolute; top:6px; right:6px; font-size:10px; font-weight:800; }
+  .addpl { align-self:center; }
+  .upnext { background:var(--panel); border-radius:14px; padding:6px 12px; }
+  .upnext .h { font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); padding:8px 0 2px; }
+  .qrow { display:flex; align-items:center; gap:12px; width:100%; padding:10px 4px; background:none; border:0; border-bottom:1px solid var(--line);
+    text-align:left; min-height:52px; color:var(--ink); cursor:pointer; font:inherit; }
+  .qrow .num { width:24px; text-align:right; color:var(--muted); font-size:13px; flex:none; font-variant-numeric:tabular-nums; }
+  .qrow .label { flex:1; min-width:0; }
+  .qrow .label div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .qrow .sub { color:var(--muted); font-size:13px; }
+  .qrow.playing .label div:first-child, .qrow.playing .num { color:var(--acc); font-weight:600; }
+  .upnext .qrow:last-of-type { border-bottom:0; }
+  .wholeq { display:block; width:100%; text-align:center; padding:12px 0 6px; }
+  .qlist { background:var(--panel); border-radius:14px; padding:2px 6px; }
+  .qli { display:flex; align-items:center; gap:2px; border-bottom:1px solid var(--line); }
+  .qli:last-child { border-bottom:0; }
+  .qli .qrow { border-bottom:0; flex:1; min-width:0; }
+  .qli .qx { width:40px; height:40px; border:0; background:none; color:var(--muted); font-size:16px; cursor:pointer; flex:none; }
+  .qli .qhandle { width:28px; text-align:center; color:var(--muted); font-size:20px; touch-action:none; cursor:grab; flex:none; user-select:none; }
+  .qli.dragging { background:var(--btn); border-radius:10px; }
+  .qsec { font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); padding:12px 6px 2px; }
+  .btn-row { display:flex; gap:10px; }
+  .btn-row .btn { flex:1; }
+  .stopbtn { color:#f09a85; }
+  .nplinks { display:flex; flex-wrap:wrap; gap:4px 22px; justify-content:center; }
+  .row.wrap .t small, .row.wrap .t b { white-space:normal; overflow:visible; text-overflow:clip; }
+  .bandic { display:inline-block; color:var(--acc); margin-right:5px; vertical-align:-2px; }
+  [data-parts] .bandic { margin:0 0 0 6px; }
+  .bandic svg { width:15px; height:15px; display:block; }
+  .bandnote { display:flex; align-items:center; gap:6px; color:var(--acc); font-size:13px; margin-top:6px; }
+  .bandnote svg { width:15px; height:15px; flex:none; }
+  .link { background:none; border:0; color:var(--acc); font-size:15px; font-weight:600; padding:8px 2px; cursor:pointer; }
+  .link.warn { color:#f09a85; }
+  nav button { background:none; border:none; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:4px; padding:6px 2px; font-size:12px; cursor:pointer; }
+  nav button.on { color:var(--acc); font-weight:650; }
+  #toast { position:fixed; left:50%; bottom:calc(96px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:#000d; color:#fff;
+    padding:10px 16px; border-radius:10px; font-size:14px; max-width:90vw; opacity:0; transition:opacity .2s; pointer-events:none; z-index:30; }
+  #toast.show { opacity:1; }
+  /* queue screen: rows you can swipe and drag */
+  .qr { position:relative; overflow:hidden; border-bottom:1px solid var(--line); }
+  .qr:last-child { border-bottom:0; }
+  .qbg { position:absolute; inset:0; display:flex; align-items:center; gap:8px; padding:0 16px; font-weight:650; font-size:15px; }
+  .qbg svg { width:22px; height:22px; }
+  .qbg.next { background:var(--acc); color:var(--accink); justify-content:flex-start; }
+  .qbg.del { background:#c8503a; color:#fff; justify-content:flex-end; }
+  .qfg { position:relative; display:flex; align-items:center; gap:10px; min-height:60px; padding-left:4px; background:var(--panel); touch-action:pan-y;
+    user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; cursor:pointer; }
+  .qfg.snap { transition:transform .2s ease; }
+  .qfg .num { width:24px; text-align:right; color:var(--muted); font-size:13px; flex:none; font-variant-numeric:tabular-nums; }
+  .qfg .label { flex:1; min-width:0; padding:9px 0; }
+  .qfg .label div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .qfg .sub { color:var(--muted); font-size:13px; }
+  .qr.playing .label div:first-child, .qr.playing .num { color:var(--acc); font-weight:600; }
+  .qheart { display:inline-block; color:var(--heart); margin-right:5px; vertical-align:-2px; }
+  .qheart svg { width:14px; height:14px; display:block; }
+  .qdots { width:40px; height:52px; border:0; background:none; color:var(--muted); display:grid; place-items:center; cursor:pointer; flex:none; }
+  .qdots svg, .qgrip svg { width:22px; height:22px; }
+  .qgrip { width:44px; height:52px; display:grid; place-items:center; color:var(--muted); touch-action:none; cursor:grab; flex:none; }
+  .qsel { width:24px; height:24px; border-radius:50%; border:2px solid var(--muted); flex:none; display:grid; place-items:center; }
+  .qsel.on { background:var(--acc); border-color:var(--acc); color:var(--accink); }
+  .qsel svg { width:14px; height:14px; }
+  .qdragging { position:fixed !important; z-index:40; border:1px solid var(--acc) !important; border-radius:12px; box-shadow:0 10px 28px #0009; pointer-events:none; }
+  .qph { border:2px dashed var(--acc); border-radius:12px; margin:2px 0; }
+  .qempty { font-size:13px; color:var(--muted); padding:8px 6px 12px; border-bottom:1px solid var(--line); }
+  .qmode svg { width:18px; height:18px; }
+  .qmode.on { background:var(--acc); border-color:var(--acc); color:var(--accink); font-weight:650; }
+  .qselbar { display:none; position:fixed; left:0; right:0; bottom:0; z-index:11; background:var(--nav); border-top:1px solid var(--line);
+    padding:10px 10px calc(12px + env(safe-area-inset-bottom)); gap:8px; align-items:center; justify-content:center; }
+  .qselbar span { font-weight:650; font-size:14px; padding:0 4px; }
+  .qselbar .btn { flex:1; max-width:140px; min-height:44px; padding:0 8px; }
+  body.selecting .qselbar { display:flex; }
+  body.selecting nav { display:none; }
+  .btn.danger { background:#c8503a; border-color:#c8503a; color:#fff; font-weight:650; }
+  #toast.act { display:flex; align-items:center; gap:14px; width:min(92vw,440px); justify-content:space-between; }
+  #toast.act.show { pointer-events:auto; }
+  #toast button { border:0; background:none; color:#f2c46a; font-weight:700; font-size:14px; min-height:36px; padding:0 4px; cursor:pointer; }
+</style>
+</head>
+<body>
+<div class="app">
+<main>
+  <div class="banner bad" id="serverDown" hidden style="margin-bottom:14px">Can't reach the piano's Pi. Check that it's plugged in and that you're on the home Wi-Fi.</div>
+
+  <!-- ===================== Now playing ===================== -->
+  <section class="view full" id="v-now" hidden>
+    <div class="fbar">
+      <div class="place"><span class="cdot" id="npDot"></span><span class="pname" id="npPlace">Connecting…</span></div>
+      <button class="pillbtn" id="npSound" type="button">Speakers &amp; quiet mode</button>
+    </div>
+    <div class="banner bad" id="pianoOff" hidden>
+      <span>The piano isn't connected. Turn the piano on; the Pi finds it again by itself.</span>
+    </div>
+    <div class="meta">
+      <div style="flex:1;min-width:0"><div class="t" id="npTitle">Nothing playing</div><div class="a" id="npSub"></div><div class="bandnote" id="npBand" hidden><span data-icon="speaker"></span>Has parts for the speakers (volume: Speakers &amp; quiet mode)</div></div>
+      <button class="icon" id="npFav" type="button" aria-label="Favorite" hidden></button>
+    </div>
+    <div class="prog">
+      <input type="range" id="seek" min="0" max="1" step="0.1" value="0" aria-label="Position in song">
+      <div class="times"><span id="pos">0:00</span><span id="dur">0:00</span></div>
+    </div>
+    <div class="transport">
+      <button class="mode" id="shuffleBtn" type="button" aria-label="Shuffle" aria-pressed="false"></button>
+      <button class="tbtn" id="prev" type="button" aria-label="Previous song"></button>
+      <button class="tbtn big" id="playPause" type="button" aria-label="Play"></button>
+      <button class="tbtn" id="next" type="button" aria-label="Next song"></button>
+      <button class="mode" id="repeatBtn" type="button" aria-label="Repeat" aria-pressed="false"></button>
+    </div>
+    <button class="link addpl" id="npAdd" type="button" hidden>＋ Add this song to a playlist</button>
+    <div class="upnext" id="npNextCard" hidden>
+      <div class="h">Up next</div>
+      <div id="npNextList"></div>
+      <button class="link wholeq" id="npWholeQ" type="button"></button>
+    </div>
+    <div class="nplinks"><button class="link" id="stop" type="button">Stop</button><button class="link warn" id="panic" type="button">All notes off</button></div>
+  </section>
+
+  <section class="view" id="v-dups" hidden>
+    <button class="back" type="button" data-goto="piano"><span data-icon="back"></span>Piano</button>
+    <div class="hdr"><h1>Duplicates</h1></div>
+    <div class="card">
+      <div id="dupIntro"></div>
+      <div><button class="btn pri" id="dupCopies" type="button"></button></div>
+      <div class="muted">This piano plays loud, so for titles with different versions, the softest one is suggested and listed first. It's marked only where it's clearly softer.</div>
+      <div><button class="btn" id="dupSoftest" type="button"></button></div>
+      <div class="muted">Deleted songs can be brought back: Piano tab › Songs on the Pi › Deleted songs › Restore.</div>
+    </div>
+    <div class="seg" id="dupSeg">
+      <button type="button" data-dseg="versions" class="on">Different versions</button>
+      <button type="button" data-dseg="copies">Copies</button>
+      <button type="button" data-dseg="all">All</button>
+    </div>
+    <div class="muted" id="dupSegText"></div>
+    <div id="dupList"></div>
+  </section>
+
+  <section class="view full" id="v-queue" hidden>
+    <div class="fbar">
+      <button class="down" id="qClose" type="button" aria-label="Back to Now playing"><span data-icon="down"></span></button>
+      <div class="place"><div class="plbl">Queue</div><div class="pname" id="qPlace"></div></div>
+      <button class="link" id="qSel" type="button" style="min-width:56px">Select</button>
+    </div>
+    <div class="btn-row"><button class="btn qmode" id="qShuf" type="button"></button><button class="btn qmode" id="qRep" type="button"></button></div>
+    <div class="btn-row"><button class="btn" id="qSave" type="button">Save as playlist</button><button class="btn stopbtn" id="qClear" type="button">Clear queue</button></div>
+    <div class="muted" id="qSum"></div>
+    <div class="qlist" id="qList"></div>
+    <div class="muted" id="qMore" hidden></div>
+    <div class="muted">Hold ≡ and drag to move a song. Swipe left to remove, right to play next. Tap ⋯ or hold a song for more.</div>
+  </section>
+
+  <!-- ===================== Library ===================== -->
+  <section class="view" id="v-library">
+    <div class="hdr"><h1>Library</h1><span class="muted" id="libCount"></span></div>
+    <div class="banner good" id="uploadNote" hidden></div>
+    <div class="row-flex addrow">
+      <button class="btn" id="uploadBtn" type="button">+ Add songs from this phone</button>
+      <input type="file" id="fileInput" accept=".mid,.midi,.kar,.smf,.fil,audio/midi,audio/x-midi" multiple hidden>
+      <button class="btn" id="folderBtn" type="button" hidden>+ Add a folder of songs</button>
+      <input type="file" id="folderInput" webkitdirectory multiple hidden>
+    </div>
+    <div class="banner info" id="addingBanner" hidden><span id="addingText"></span><button class="btn pri" id="addingDone" type="button">Done</button></div>
+    <label class="search"><span data-icon="search"></span>
+      <input type="search" id="search" placeholder="Search songs, composers, genres" aria-label="Search songs, composers, genres" autocomplete="off">
+      <button class="icon" id="clearSearch" type="button" aria-label="Clear search" hidden></button></label>
+    <div class="seg" role="tablist" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+      <button type="button" data-seg="songs" class="on">Songs</button>
+      <button type="button" data-seg="favorites">Favorites</button>
+      <button type="button" data-seg="recent">Recent</button>
+      <button type="button" data-seg="disliked">Don't like</button>
+    </div>
+    <div class="chips" id="genres"></div>
+    <div class="seg" role="tablist" aria-label="Piano only or with band" style="margin-top:8px">
+      <button type="button" data-parts="all" class="on">All songs</button>
+      <button type="button" data-parts="piano">Piano only</button>
+      <button type="button" data-parts="band">With band <span class="bandic" data-icon="speaker"></span></button>
+    </div>
+    <div class="seg" role="tablist" aria-label="Pace" style="margin-top:8px;grid-template-columns:repeat(4,minmax(0,1fr))">
+      <button type="button" data-pace="all" class="on">Any</button>
+      <button type="button" data-pace="slow">Slow</button>
+      <button type="button" data-pace="medium">Medium</button>
+      <button type="button" data-pace="fast">Fast</button>
+    </div>
+    <div class="listhead">
+      <span class="muted" id="listInfo"></span>
+      <button class="btn" id="playAll" type="button"></button>
+      <button class="btn" id="shuffleAll" type="button"></button>
+    </div>
+    <div>
+      <div class="list" id="songList"></div>
+      <button class="btn more" id="showMore" type="button" hidden></button>
+    </div>
+    <div class="note" id="pendingNote" hidden></div>
+  </section>
+
+  <!-- ===================== Playlists ===================== -->
+  <section class="view" id="v-playlists" hidden>
+    <div class="hdr"><h1>Playlists</h1><button class="btn pri" id="newPlaylist" type="button"></button></div>
+    <div class="lbl">Made for you</div>
+    <div class="list" id="madeList"></div>
+    <div class="lbl">Your playlists</div>
+    <div class="list" id="userLists"></div>
+  </section>
+
+  <!-- ===================== One playlist ===================== -->
+  <section class="view" id="v-playlist" hidden>
+    <button class="back" type="button" data-goto="playlists"><span data-icon="back"></span>Playlists</button>
+    <div><h2 id="plName"></h2><div class="muted" id="plInfo"></div></div>
+    <div class="row-flex">
+      <button class="btn pri" id="plPlay" type="button"></button>
+      <button class="btn" id="plShuffle" type="button"></button>
+      <button class="btn" id="plAdd" type="button"></button>
+    </div>
+    <div class="row-flex" id="plEdit">
+      <button class="btn ghost" id="plRename" type="button">Rename</button>
+      <button class="btn ghost danger-text" id="plDelete" type="button">Delete playlist</button>
+    </div>
+    <div class="row-flex" id="plRecentEdit" hidden>
+      <button class="btn ghost" id="clearRecent" type="button">Clear the list</button>
+    </div>
+    <div class="list" id="plSongs"></div>
+  </section>
+
+  <!-- ===================== Piano ===================== -->
+  <section class="view" id="v-piano" hidden>
+    <div class="hdr"><h1>Piano</h1><button class="pill" type="button"><span class="dot"></span><span class="connName">Connecting…</span></button></div>
+    <div class="card" id="soundCard">
+      <div class="lbl big">Speakers &amp; quiet mode</div>
+      <label class="slider">Piano<input type="range" id="volume2" min="5" max="150" step="5" aria-label="Piano volume"><output id="volumeOut"></output></label>
+      <label class="slider">Speakers<input type="range" id="speakers" min="0" max="100" step="5"><output id="speakersOut"></output></label>
+      <div class="tog">
+        <span style="color:var(--muted)" data-icon="moon"></span>
+        <div><b>Quiet mode</b><span class="muted" id="quietText"></span></div>
+        <button class="sw" id="quietSw" type="button" role="switch" aria-label="Quiet mode"><span></span></button>
+      </div>
+      <label class="slider" id="quietMaxRow">Loudest<input type="range" id="quietMax" min="15" max="127" step="1"><output id="quietMaxOut"></output></label>
+      <div class="tog">
+        <span style="color:var(--muted)" data-icon="down"></span>
+        <div><b>Soft pedal</b><span class="muted">Holds the left pedal down while songs play: the piano sounds softer. Quiet mode holds it down too.</span></div>
+        <button class="sw" id="softSw" type="button" role="switch" aria-label="Soft pedal"><span></span></button>
+      </div>
+    </div>
+    <div class="card" style="gap:12px">
+      <div class="status-line"><span class="dot" id="dot2"></span><div><b id="connTitle">Not connected</b><small id="connSub"></small></div></div>
+      <label class="field">MIDI device<select id="device"></select></label>
+      <div class="row-flex">
+        <button class="btn" id="refreshDevices" type="button">Refresh list</button>
+        <button class="btn" id="reconnect" type="button">Reconnect</button>
+        <button class="btn pri" id="test" type="button">Play a test scale</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lbl big">Playback</div>
+      <label class="slider">Tempo<input type="range" id="speed" min="25" max="200" step="5"><output id="speedOut"></output></label>
+      <label class="slider">Transpose<input type="range" id="transpose" min="-12" max="12" step="1"><output id="transposeOut"></output></label>
+      <div><button class="btn" id="resetSound" type="button">Reset tempo and transpose</button></div>
+    </div>
+
+    <div class="card">
+      <div class="lbl big">Bluetooth MIDI adapter</div>
+      <div class="muted" id="btCurrent">None chosen yet.</div>
+      <div class="row-flex">
+        <button class="btn pri" id="btScan" type="button">Find Bluetooth MIDI devices</button>
+        <button class="btn" id="btForget" type="button">Forget adapter</button>
+      </div>
+      <div class="muted">Turn the piano on first. If a phone app is connected to the adapter, close it: the adapter talks to one device at a time.</div>
+      <div id="btList"></div>
+    </div>
+
+    <div class="card">
+      <div class="lbl big">Soft playing setup</div>
+      <div class="muted">Very soft key strikes can be too weak to sound on an acoustic piano. Set this once so quiet mode and a low Piano volume never go silent: lower it until some test notes stop sounding, then raise it a little.</div>
+      <label class="slider">Softest<input type="range" id="softFloor" min="1" max="60" step="1"><output id="softFloorOut"></output></label>
+      <div><button class="btn" id="testSoft" type="button">Test soft notes</button></div>
+      <div class="sep"></div>
+      <div class="tog">
+        <div><b>Quiet mode at night</b><span class="muted">Turns quiet mode on by itself between these times, using the Pi's clock.</span></div>
+        <button class="sw" id="nightSw" type="button" role="switch" aria-label="Quiet mode at night"><span></span></button>
+      </div>
+      <div class="row-flex">
+        <label class="field">From<input type="time" id="nightStart"></label>
+        <label class="field">Until<input type="time" id="nightEnd"></label>
+      </div>
+    </div>
+
+    <div class="card" style="gap:14px">
+      <div class="lbl big">How songs are sent</div>
+      <label class="check"><input type="checkbox" id="allParts"><span>Play every part on the piano keys<small>Off (normal for this piano): the piano part moves the keys and the other instruments play through the piano's speakers, as the song was written. On: every instrument is played on the keys instead, and the speakers stay silent.</small></span></label>
+      <label class="field">Piano's MIDI channel<select id="channel"></select></label>
+      <label class="check"><input type="checkbox" id="skipDrums"><span>Skip drum track<small>Leaves out the drums (channel 10). Turn on if you'd rather not hear them, or if drums ever play as random keys.</small></span></label>
+      <label class="check"><input type="checkbox" id="songSounds"><span>Use the songs' own speaker sounds<small>On (normal): the songs choose their instruments, reverb and chorus for the speakers. Off: the speakers use plain default sounds.</small></span></label>
+    </div>
+
+    <div class="card" style="gap:4px">
+      <div class="lbl big">Appearance</div>
+      <button class="prow" type="button" data-goto="themes"><span class="t" style="flex:1"><b>Color theme</b><small id="themeName"></small></span><span data-icon="chev"></span></button>
+    </div>
+    <div><button class="btn red" id="panic2" type="button">All notes off</button></div>
+
+    <div class="card" id="shareCard">
+      <div class="lbl big">Use the remote on another phone or tablet</div>
+      <div class="muted">On the other device, open Safari (or Chrome) and type one of these addresses, or point its camera at the code. Then Share › Add to Home Screen.</div>
+      <div id="addrList"></div>
+      <div id="addrQr" style="align-self:center;width:180px;background:#fff;border-radius:12px;padding:8px"></div>
+    </div>
+
+    <div class="card">
+      <div class="lbl big">Songs on the Pi</div>
+      <div id="songCount"></div>
+      <div id="ghSongs" hidden>
+        <div><button class="btn" id="songImport" type="button">Get new songs from GitHub</button></div>
+        <div class="muted" id="songImportMsg"></div>
+        <div class="muted">Copies songs added to the GitHub repository. Songs you deleted are never copied again. Software updates don't change your songs.</div>
+      </div>
+      <div class="muted">To add songs, use the buttons at the top of the Library: from a phone, song files; from a computer, also a whole folder.</div>
+      <div><button class="btn" type="button" data-goto="dups">Find duplicate songs</button></div>
+      <details id="delBox"><summary id="delSummary">Deleted songs</summary><div id="delList"></div></details>
+    </div>
+
+    <div class="card">
+      <div class="lbl big">Updates</div>
+      <div id="updVersion" style="font-size:17px"></div>
+      <div class="muted" id="updState"></div>
+      <div class="muted" id="updChanges"></div>
+      <div class="row-flex">
+        <button class="btn pri" id="updNow" type="button" hidden>Install update</button>
+        <button class="btn" id="updCheck" type="button">Check again</button>
+      </div>
+      <div class="muted" id="updLast"></div>
+    </div>
+  </section>
+
+  <!-- ===================== Color theme ===================== -->
+  <section class="view" id="v-themes" hidden>
+    <button class="back" type="button" data-goto="piano"><span data-icon="back"></span>Piano</button>
+    <h1>Color theme</h1>
+    <div class="card" style="gap:6px" aria-hidden="true">
+      <div style="display:flex;align-items:flex-start;gap:6px">
+        <div style="flex:1;min-width:0"><div class="lbl">Preview</div><div style="font-size:22px;font-weight:700;margin-top:2px">Clair de lune</div><div class="muted">Debussy · Classical</div></div>
+        <span style="color:var(--heart)" data-icon="heartOn"></span>
+      </div>
+      <input type="range" min="0" max="10" value="4" tabindex="-1" style="margin-top:6px">
+      <div style="display:flex;align-items:center;gap:10px;margin-top:4px">
+        <span class="round" style="width:44px;height:44px" data-icon="prev"></span><span class="round big" style="width:60px;height:60px" data-icon="pause"></span><span class="round" style="width:44px;height:44px" data-icon="next"></span>
+        <span class="chip on" style="display:inline-flex;align-items:center;margin-left:auto">Repeat: all</span>
+      </div>
+    </div>
+    <div class="card tog" style="flex-direction:row">
+      <div><b>Automatic</b><span class="muted">Ivory when this phone is in light mode, your theme when it's in dark mode.</span></div>
+      <button class="sw" id="autoSw" type="button" role="switch" aria-label="Automatic light and dark"><span></span></button>
+    </div>
+    <div class="list" role="radiogroup" aria-label="Color theme" id="themeList"></div>
+    <div class="note">The theme is saved on each phone or tablet, so everyone in the house can pick their own.</div>
+  </section>
+</main>
+
+<div class="mini" id="mini" hidden><div class="mini-in">
+  <button class="mini-info" id="miniInfo" type="button" aria-label="Open now playing"><div class="mini-where" id="miniWhere"></div><div class="mini-song" id="miniSong"></div></button>
+  <button class="mini-ctl pp" id="miniPlay" type="button" aria-label="Play"></button>
+  <button class="mini-ctl" id="miniNext" type="button" aria-label="Next song"></button>
+</div></div>
+<div class="qselbar" id="qSelBar"><span id="qSelCnt"></span>
+  <button class="btn" id="qSelNext" type="button">Play next</button><button class="btn" id="qSelPl" type="button">Playlist</button><button class="btn danger" id="qSelDel" type="button">Remove</button></div>
+<nav><div class="tabs">
+  <button type="button" data-tab="now"><span data-icon="tabNow"></span>Now playing</button>
+  <button type="button" data-tab="library" class="on"><span data-icon="tabLib"></span>Library</button>
+  <button type="button" data-tab="playlists"><span data-icon="tabLists"></span>Playlists</button>
+  <button type="button" data-tab="piano"><span data-icon="tabPiano"></span>Piano</button>
+</div></nav>
+</div>
+
+<div class="sheetbg" id="sheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="grab"></div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <div style="flex:1;min-width:0"><div class="lbl">Song</div><b id="sheetTitle" style="font-size:18px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b><small class="muted" id="sheetSub"></small></div>
+      <button class="btn pri" id="sheetDone" type="button">Done</button>
+    </div>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const SVG = (body, o = {}) => `<svg width="${o.s || 22}" height="${o.s || 22}" viewBox="0 0 24 24" fill="${o.fill || 'none'}" stroke="${o.stroke || 'currentColor'}" stroke-width="${o.w || 2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const FILL = { fill: 'currentColor', stroke: 'none' };
+const HEART = '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>';
+const THUMB = '<path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9a2 2 0 0 0 2 2.3H10zM17 2h2.7A2.3 2.3 0 0 1 22 4.3v6.4a2.3 2.3 0 0 1-2.3 2.3H17"/>';
+const ICON = {
+  play: SVG('<path d="M7 4v16l13-8z"/>', { ...FILL, s: 18 }),
+  playBig: SVG('<path d="M7 4v16l13-8z"/>', { ...FILL, s: 30 }),
+  playSmall: SVG('<path d="M7 4v16l13-8z"/>', { ...FILL, s: 16 }),
+  pause: SVG('<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>', { ...FILL, s: 24 }),
+  pauseBig: SVG('<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>', { ...FILL, s: 30 }),
+  prev: SVG('<path d="M6 5h2v14H6zM20 5v14L9 12z"/>', FILL),
+  next: SVG('<path d="M16 5h2v14h-2zM4 5v14l11-7z"/>', FILL),
+  stop: SVG('<path d="M6 6h12v12H6z"/>', { ...FILL, s: 20 }),
+  warn: SVG('<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/>'),
+  heart: SVG(HEART),
+  heartOn: SVG(HEART, { fill: 'currentColor' }),
+  addlist: SVG('<path d="M4 6h11M4 11h11M4 16h7M18 13v8M14 17h8"/>'),
+  plus: SVG('<path d="M12 5v14M5 12h14"/>', { s: 20 }),
+  shuffle: SVG('<path d="M4 7h3c4 0 6 10 10 10h3M4 17h3c1.6 0 2.8-1.6 3.8-3.5M14 9.5C15 8 16 7 17 7h3M18 4l3 3-3 3M18 14l3 3-3 3"/>', { s: 18 }),
+  repeat: SVG('<path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/>', { s: 18 }),
+  search: SVG('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', { s: 20 }),
+  x: SVG('<path d="M6 6l12 12M18 6L6 18"/>', { s: 18 }),
+  up: SVG('<path d="M6 15l6-6 6 6"/>', { s: 18 }),
+  down: SVG('<path d="M6 9l6 6 6-6"/>', { s: 18 }),
+  speaker: SVG('<path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" stroke="none"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>', { s: 15 }),
+  volLow: SVG('<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/>', { s: 20 }),
+  volHigh: SVG('<path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" stroke="none"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>', { s: 20 }),
+  chev: SVG('<path d="M9 6l6 6-6 6"/>', { s: 18 }),
+  back: SVG('<path d="M15 6l-6 6 6 6"/>', { s: 20 }),
+  list: SVG('<path d="M4 6h16M4 12h16M4 18h10"/>', { s: 18 }),
+  clock: SVG('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', { s: 18 }),
+  thumbDown: SVG(THUMB),
+  thumbDownOn: SVG(THUMB, { fill: 'currentColor' }),
+  check: SVG('<path d="M5 12l5 5 9-10"/>', { s: 18, w: 3 }),
+  dots: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg>',
+  grip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 12h16M4 16h16"/></svg>',
+  moon: SVG('<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>', { s: 20 }),
+  trash: SVG('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', { s: 18 }),
+  tabNow: SVG('<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/>', { s: 24 }),
+  tabNow: SVG('<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor"/>', { s: 24 }),
+  tabLib: SVG('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>', { s: 24 }),
+  tabLists: SVG('<path d="M4 6h16M4 12h16M4 18h10"/>', { s: 24 }),
+  tabPiano: SVG('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v8M12 5v8M16 5v8M8 13v6M12 13v6M16 13v6"/>', { s: 24 }),
+};
+document.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = ICON[el.dataset.icon]);
+$('prev').innerHTML = ICON.prev; $('next').innerHTML = ICON.next; $('miniNext').innerHTML = ICON.next;
+$('clearSearch').innerHTML = ICON.x;
+$('playAll').innerHTML = ICON.playSmall + 'Play all'; $('shuffleAll').innerHTML = ICON.shuffle + 'Shuffle';
+$('plPlay').innerHTML = ICON.playSmall + 'Play'; $('plShuffle').innerHTML = ICON.shuffle + 'Shuffle'; $('plAdd').innerHTML = ICON.plus + 'Add songs';
+$('newPlaylist').innerHTML = ICON.plus + 'New';
+
+// ---------------------------------------------------------------- helpers
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const fmtLong = s => { const m = Math.round((s || 0) / 60); return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min'; };
+const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const plural = (n, w, many) => n.toLocaleString() + ' ' + (n === 1 ? w : many || w + 's');
+function toast(msg, onUndo) {
+  const t = $('toast'); t.textContent = '';
+  const sp = document.createElement('span'); sp.textContent = msg; t.append(sp);
+  if (onUndo) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Undo'; b.onclick = () => { t.classList.remove('show'); onUndo(); }; t.append(b); }
+  t.classList.toggle('act', !!onUndo); t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), onUndo ? 6000 : 3500);
+}
+async function api(path, body, method) {
+  const opts = { method: method || (body === undefined ? 'GET' : 'POST') };
+  if (body !== undefined) { opts.headers = { 'Content-Type': 'application/json' }; opts.body = JSON.stringify(body); }
+  const r = await fetch(path, opts);
+  const text = await r.text();
+  let data = null; try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  if (!r.ok) throw new Error(typeof data === 'string' ? data : r.statusText);
+  return data;
+}
+// Changes the screen at once ("guess"), then asks the Pi and shows what it really did: taps
+// feel instant even when the Pi or the Wi-Fi takes a moment to answer.
+async function act(path, body, guess) {
+  if (guess) { Object.assign(st, guess); render(); }
+  try { const r = await api(path, body ?? {}); refresh(true); return r; } catch (e) { toast(e.message); refresh(true); return null; }
+}
+const setting = b => act('/api/settings', b, b);
+
+// ---------------------------------------------------------------- state
+let st = {}, lib = { songs: [], genres: [], version: -1 }, user = { favorites: [], recent: [], playlists: [], disliked: [], version: -1 };
+let queue = { manual: [], context: [] }, queueVersion = -1, dislikedSet = new Set();
+let libVersion = -1, userVersion = -1;
+let byId = new Map(), favSet = new Set();
+let parts = 'all';  // all | piano (only the piano part) | band (also parts for the speakers)
+let lastView = 'library', view = 'library', seg = 'songs', genre = 'All', limit = 150, openList = null, adding = null, sheetSong = null;
+let seeking = false, editing = null, editTimer = null;
+
+function songSub(s) {  // composer (or pianist), album, length: tells apart several versions of one song
+  const who = s.composer ? s.composer.split('/')[0].replace(/^\(/, '').trim() : s.pianist;
+  return [who, s.album, s.duration ? fmt(s.duration) : ''].filter(Boolean).join(' · ');
+}
+function rerender() {
+  if (view === 'library') renderLibrary();
+  if (view === 'playlists') renderPlaylists();
+  if (view === 'dups') renderDups();
+  if (view === 'playlist') renderPlaylist();
+  if (sheetSong) renderSheet();
+  if (view === 'queue') renderQueue();
+  render();
+}
+function setUser(u) { user = u; user.disliked = u.disliked || []; userVersion = u.version; favSet = new Set(u.favorites); dislikedSet = new Set(user.disliked); rerender(); }
+async function loadLibrary() {
+  try {
+    lib = await api('/api/library'); libVersion = lib.version;
+    byId = new Map(lib.songs.map(s => [s.id, s]));
+    for (const s of lib.songs) s.key = fold([s.title, s.composer, s.pianist, s.show, s.album, s.genre].filter(Boolean).join(' '));
+    rerender();
+  } catch {}
+}
+async function loadUser() { try { setUser(await api('/api/user')); } catch {} }
+
+// ---------------------------------------------------------------- navigation
+const TAB_OF = { now: 'now', queue: 'now', dups: 'piano', library: 'library', playlists: 'playlists', playlist: 'playlists', piano: 'piano', themes: 'piano' };
+function show(name) {
+  if (name !== 'now' && name !== 'queue') lastView = name;
+  if (name !== 'queue' && qSel) { qSelecting = false; qSel.clear(); document.body.classList.remove('selecting'); }
+  view = name;
+  document.body.classList.toggle('fullscreen', name === 'now' || name === 'queue');
+  document.querySelectorAll('.view').forEach(s => s.hidden = s.id !== 'v-' + name);
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === TAB_OF[name]));
+  if (name === 'library') renderLibrary();
+  if (name === 'playlists') renderPlaylists();
+  if (name === 'playlist') renderPlaylist();
+  if (name === 'piano') { loadDevices(); loadUpdate(); loadSongStatus(); loadAddress(); }
+  if (name === 'queue' || name === 'now') loadQueue();
+  if (st.state !== undefined) render();
+  if (name === 'themes') renderThemes();
+  if (name === 'dups') renderDups();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => { if (b.dataset.tab !== 'library') adding = null; show(b.dataset.tab); });
+document.addEventListener('click', e => { const g = e.target.closest('[data-goto]'); if (g) show(g.dataset.goto); });
+
+// ---------------------------------------------------------------- playing
+function play(id, queue, queueName) { act('/api/play', { name: id, queue, queueName }); }
+async function playList(ids, name, shuffled) {
+  if (!ids.length) { toast('No songs to play.'); return; }
+  if (!!st.shuffle !== !!shuffled) await act('/api/settings', { shuffle: !!shuffled });
+  const first = shuffled ? ids[Math.floor(Math.random() * ids.length)] : ids[0];
+  play(first, ids, name);
+  show('now');
+}
+function toggleFav(id) {
+  const on = !favSet.has(id);
+  if (on) favSet.add(id); else favSet.delete(id); rerender();   // shown at once
+  api('/api/favorite', { name: id, on }).then(setUser).catch(e => { toast(e.message); refresh(true); });
+}
+
+// ---------------------------------------------------------------- now playing
+function setHTML(el, html) { if (el.__html !== html) { el.innerHTML = html; el.__html = html; } }
+function render() {
+  const s = st, on = !!s.connected, playing = s.state === 'playing';
+  document.querySelectorAll('.pill .dot, #dot2').forEach(d => d.classList.toggle('on', on));
+  const deviceName = (s.device || '').split(':').pop() || s.device;
+  document.querySelectorAll('.connName').forEach(el => el.textContent = on ? (s.btName || deviceName || 'Connected') : (s.btConnecting ? 'Connecting…' : 'Not connected'));
+  $('connTitle').textContent = on ? 'Connected' : (s.btConnecting ? 'Connecting to the adapter…' : 'Not connected');
+  $('connSub').textContent = on ? s.device : (s.btName ? 'Looking for ' + s.btName + '…' : 'Choose your adapter below');
+  $('pianoOff').hidden = on || s.state === undefined;
+
+  const song = s.song ? byId.get(s.song) : null;
+  $('npTitle').textContent = s.song ? (song?.title || s.title || s.song) : 'Nothing playing';
+  $('npBand').hidden = !(song && isBand(song));
+  $('npFav').hidden = $('npAdd').hidden = !s.song;
+  const who = song ? (song.composer ? song.composer.split('/')[0].replace(/^\(/, '').trim() : song.pianist || '') : '';
+  $('npSub').textContent = s.song ? [who, song?.album || (s.song.split('/').slice(-2, -1)[0] || '')].filter(Boolean).join(' \u2014 ') : 'Pick a song in Library';
+  $('npPlace').textContent = on ? 'Connected' : (s.btConnecting ? 'Connecting\u2026' : 'Not connected');
+  $('npDot').classList.toggle('on', on);
+  $('npPlace').classList.toggle('off', !on);
+  // the mini player, on every screen but this one
+  $('mini').hidden = !s.song || view === 'now' || view === 'queue';
+  document.body.classList.toggle('has-mini', !$('mini').hidden);
+  $('miniSong').textContent = s.song ? (song?.title || s.title || s.song) : '';
+  $('miniWhere').textContent = s.song ? (playing ? (on ? 'Playing' : 'Waiting for the piano') : 'Paused') + (who ? ' \u00b7 ' + who : '') : '';
+  setHTML($('miniPlay'), playing ? ICON.pause : ICON.play); $('miniPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play');
+  const fav = !!(s.song && favSet.has(s.song));
+  setHTML($('npFav'), fav ? ICON.heartOn : ICON.heart); $('npFav').classList.toggle('fav', fav);
+  $('npFav').setAttribute('aria-label', fav ? 'Remove from favorites' : 'Add to favorites');
+  setHTML($('playPause'), playing ? ICON.pauseBig : ICON.playBig);
+  $('playPause').setAttribute('aria-label', playing ? 'Pause' : 'Play');
+  if (!seeking) { $('seek').max = Math.max(1, s.duration || 1); $('seek').value = s.position || 0; }
+  $('pos').textContent = fmt(seeking ? $('seek').value : s.position);
+  $('dur').textContent = s.duration ? '-' + fmt(Math.max(0, s.duration - (seeking ? +$('seek').value : (s.position || 0)))) : '0:00';
+  setHTML($('shuffleBtn'), ICON.shuffle); $('shuffleBtn').classList.toggle('on', !!s.shuffle);
+  $('shuffleBtn').setAttribute('aria-pressed', !!s.shuffle); $('shuffleBtn').setAttribute('aria-label', s.shuffle ? 'Shuffle on' : 'Shuffle off');
+  const rp = s.repeat || 'all';
+  setHTML($('repeatBtn'), ICON.repeat + (rp === 'one' ? '<span class="one">1</span>' : ''));
+  $('repeatBtn').classList.toggle('on', rp !== 'off'); $('repeatBtn').setAttribute('aria-pressed', rp !== 'off');
+  $('repeatBtn').setAttribute('aria-label', { all: 'Repeat all', one: 'Repeat this song', off: 'Repeat off' }[rp]);
+
+  for (const k of ['speakers', 'quietMax', 'speed', 'transpose', 'softFloor']) if (editing !== k && s[k] !== undefined) $(k).value = s[k];
+  if (editing !== 'volume2' && s.volume !== undefined) $('volume2').value = s.volume;
+  $('volumeOut').textContent = $('volume2').value + '%';
+  $('speakersOut').textContent = $('speakers').value + '%';
+  $('quietMaxOut').textContent = Math.round($('quietMax').value / 127 * 100) + '%';
+  $('speedOut').textContent = $('speed').value + '%';
+  const tr = +$('transpose').value; $('transposeOut').textContent = (tr > 0 ? '+' : '') + tr;
+  $('softFloorOut').textContent = $('softFloor').value;
+  $('quietSw').classList.toggle('on', !!s.quiet); $('quietSw').setAttribute('aria-checked', !!s.quiet);
+  $('softSw').classList.toggle('on', !!s.softPedal); $('softSw').setAttribute('aria-checked', !!s.softPedal);
+  $('quietMaxRow').hidden = !s.quietNow;
+  $('quietText').textContent = s.quietNow && !s.quiet ? 'On now because of "Quiet mode at night" (Piano tab). Turn the switch on to keep it on all day.'
+    : 'Plays everything softly and stops loud notes from banging. The softest notes still play.';
+  $('nightSw').classList.toggle('on', !!s.quietNight); $('nightSw').setAttribute('aria-checked', !!s.quietNight);
+  if (document.activeElement !== $('nightStart') && s.nightStart) $('nightStart').value = s.nightStart;
+  if (document.activeElement !== $('nightEnd') && s.nightEnd) $('nightEnd').value = s.nightEnd;
+  $('allParts').checked = !!s.allPartsOnPiano;
+  $('skipDrums').checked = !!s.skipDrums;
+  $('songSounds').checked = s.songSounds !== false;
+  if (s.pianoChannel) $('channel').value = s.pianoChannel;
+  $('btCurrent').textContent = s.btAddress ? 'Using ' + (s.btName || 'adapter') + ' (' + s.btAddress + ')' : 'None chosen yet.';
+  $('btForget').hidden = !s.btAddress;
+  document.querySelectorAll('.row[data-id]').forEach(el => el.classList.toggle('current', el.dataset.id === s.song));
+}
+
+let refreshing = null, refreshAgain = false;
+async function refresh(soon) {
+  if (refreshing) { if (soon) refreshAgain = true; return refreshing; }
+  refreshing = doRefresh();
+  try { await refreshing; } finally { refreshing = null; }
+  if (refreshAgain) { refreshAgain = false; refresh(); }
+}
+let pageStamp = null;
+async function doRefresh() {
+  try {
+    st = await api('/api/status'); $('serverDown').hidden = true;
+    // The Pi has a newer remote (an update was installed): load it, so nobody has to close
+    // and reopen the app to get it.
+    if (pageStamp === null) pageStamp = st.page;
+    else if (st.page && st.page !== pageStamp) { location.reload(); return; }
+    if (st.libraryVersion !== libVersion) { libVersion = st.libraryVersion; await loadLibrary(); }
+    if (st.userVersion !== userVersion) { userVersion = st.userVersion; await loadUser(); }
+    if ((view === 'queue' || view === 'now') && st.queueVersion !== queueVersion) await loadQueue();
+    render();
+  } catch { $('serverDown').hidden = false; }
+}
+
+$('playPause').onclick = () => {
+  if (st.state === 'playing') act('/api/pause', {}, { state: 'paused' });
+  else if (st.state === 'paused') act('/api/resume', {}, { state: 'playing' });
+  else if (lib.songs.length) playList(lib.songs.map(s => s.id), 'All songs', st.shuffle);
+  else { toast('Add some songs first.'); show('library'); }
+};
+$('stop').onclick = () => act('/api/stop');
+function nextGuess() { const id = queue.manual[0] || queue.context[0]; return id && st.song ? { song: id, position: 0, duration: byId.get(id)?.duration || st.duration } : null; }
+$('next').onclick = () => act('/api/next', {}, nextGuess());
+$('prev').onclick = () => act('/api/prev');
+$('npWholeQ').onclick = () => show('queue');
+$('miniInfo').onclick = () => show('now');
+$('miniPlay').onclick = () => $('playPause').onclick();
+$('miniNext').onclick = () => act('/api/next', {}, nextGuess());
+function qItem(id, num, opts = {}) {
+  const s = byId.get(id) || { title: id.split('/').pop().replace(/\.[^.]+$/, '') };
+  const who = s.composer ? s.composer.split('/')[0].replace(/^\(/, '').trim() : s.pianist || '';
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'qrow' + (opts.playing ? ' playing' : '');
+  b.innerHTML = '<span class="num">' + (opts.playing ? '\u25b6' : num) + '</span><span class="label"><div>' + esc(s.title) + '</div><div class="sub">' + bandMark(byId.get(id)) +
+    esc([who, s.album].filter(Boolean).join(' \u2014 ')) + '</div></span>';
+  b.onclick = opts.onPlay; return b;
+}
+function jump(from, index) { act('/api/queue', { action: 'jump', from, index }).then(loadQueue); }
+function renderNpNext() {
+  const ids = [...queue.manual, ...queue.context], list = $('npNextList'); list.innerHTML = '';
+  $('npNextCard').hidden = !st.song || !ids.length;
+  ids.slice(0, 3).forEach((id, i) => {
+    const manual = i < queue.manual.length;
+    list.append(qItem(id, i + 1, { onPlay: () => jump(manual ? 'manual' : 'context', manual ? i : i - queue.manual.length) }));
+  });
+  const total = ids.length + (queue.contextLeft || 0);
+  $('npWholeQ').textContent = 'Whole queue \u00b7 ' + plural(total, 'song') + ' \u203a';
+}
+function setDisliked(id, on) {
+  api('/api/dislike', { name: id, on }).then(u => {
+    setUser(u); refresh();
+    toast(on ? "Marked “don't like”. It won't play in shuffle or by itself; undo it in Library › Don't like." : "Back in the mix.");
+  }).catch(e => toast(e.message));
+}
+function queueAdd(id, how) {
+  act('/api/queue', { action: how, names: [id] }).then(r => { if (r) { toast(how === 'next' ? 'Plays next.' : 'Added to the queue.'); loadQueue(); } });
+}
+
+// ---------------------------------------------------------------- queue
+async function loadQueue() {
+  try { queue = await api('/api/queue'); queueVersion = queue.version; if (view === 'queue') renderQueue(); if (view === 'now') renderNpNext(); } catch {}
+}
+function qRow(id, opts) {
+  const s = byId.get(id) || { id, title: id.split('/').pop().replace(/\.[^.]+$/, ''), genre: '' };
+  return songRow(s, opts);
+}
+function renderQueue() {
+  if (qG) return;  // not while a song is being dragged or swiped
+  $('qPlace').textContent = 'Playing from ' + (queue.contextName || 'All songs');
+  setHTML($('qShuf'), ICON.shuffle + 'Shuffle ' + (st.shuffle ? 'on' : 'off')); $('qShuf').classList.toggle('on', !!st.shuffle);
+  setHTML($('qRep'), ICON.repeat + ({ off: 'Repeat off', all: 'Repeat all', one: 'Repeat 1 song' })[st.repeat || 'off']); $('qRep').classList.toggle('on', st.repeat && st.repeat !== 'off');
+  const up = [...queue.manual, ...queue.context], total = up.length + (queue.contextLeft || 0);
+  const mins = Math.round(up.reduce((t, id) => t + (byId.get(id)?.duration || 0), 0) / 60);
+  $('qSum').textContent = total ? plural(total, 'song') + ' after this one' + (queue.contextLeft ? '' : ' \u00b7 about ' + mins + ' min') : (st.repeat === 'off' ? 'Nothing after this song. Repeat is off.' : 'The queue is empty.');
+  let n = 1, h = '';
+  if (st.song) h += '<div class="qsec">Now playing</div>' + qRowHTML(st.song, 'now', 0, '\u25b6');
+  h += '<div class="qsec" id="qHm">Next in queue</div>';
+  h += queue.manual.length ? queue.manual.map((id, i) => qRowHTML(id, 'm', i, n++)).join('') : '<div class="qempty" id="qEm">Nothing added. Swipe a song right, or use Play next, to put it here.</div>';
+  h += '<div class="qsec" id="qHc">Next from: ' + esc(queue.contextName || 'All songs') + (st.shuffle ? ' (shuffled)' : '') + '</div>';
+  h += queue.context.map((id, i) => qRowHTML(id, 'c', i, n++)).join('') || '<div class="qempty">No more songs.</div>';
+  $('qList').innerHTML = h;
+  $('qMore').hidden = !queue.contextLeft;
+  $('qMore').textContent = 'and ' + plural(queue.contextLeft || 0, 'more song');
+  $('qSave').disabled = !total && !st.song;
+  $('qClear').disabled = !total;
+  $('qSel').textContent = qSelecting ? 'Done' : 'Select';
+  document.body.classList.toggle('selecting', qSelecting && view === 'queue');
+  $('qSelCnt').textContent = qSel.size + ' selected';
+}
+function qRowHTML(id, sec, i, num) {
+  const s = byId.get(id) || { id, title: id.split('/').pop().replace(/\.[^.]+$/, '') };
+  const who = s.composer ? s.composer.split('/')[0].replace(/^\(/, '').trim() : s.pianist || '';
+  const key = sec + ':' + (sec === 'c' ? id : i), on = qSel.has(key);
+  return '<div class="qr' + (sec === 'now' ? ' playing' : '') + '" data-sec="' + sec + '" data-i="' + i + '" data-id="' + esc(id) + '">' +
+    '<div class="qbg" aria-hidden="true"></div><div class="qfg">' +
+    (qSelecting && sec !== 'now' ? '<span class="qsel' + (on ? ' on' : '') + '">' + (on ? ICON.check : '') + '</span>' : '') +
+    '<span class="num">' + num + '</span>' +
+    '<span class="label"><div>' + esc(s.title) + '</div><div class="sub">' + bandMark(s) + (favSet.has(id) ? '<span class="qheart">' + ICON.heartOn + '</span>' : '') +
+    esc([who, s.album || s.genre].filter(Boolean).join(' \u2014 ')) + '</div></span>' +
+    '<button class="qdots" type="button" aria-label="More for ' + esc(s.title) + '">' + ICON.dots + '</button>' +
+    (sec !== 'now' ? '<span class="qgrip" aria-label="Drag to move">' + ICON.grip + '</span>' : '<span style="width:44px;flex:none"></span>') +
+    '</div></div>';
+}
+const qTitle = id => '\u201c' + (byId.get(id)?.title || id.split('/').pop()) + '\u201d';
+// One change to the queue: shown at once, sent to the Pi, with Undo.
+async function qEdit(body, msg, local) {
+  if (local) { local(); renderQueue(); }
+  try {
+    await api('/api/queue', body);
+    toast(msg, () => api('/api/queue', { action: 'undo' }).then(loadQueue).catch(e => toast(e.message)));
+  } catch (e) { toast(e.message); }
+  loadQueue();
+}
+function qTake(items, to) {
+  // items: [{sec:'m'|'c', i, id}]
+  const manual = items.filter(x => x.sec === 'm').map(x => x.i), context = items.filter(x => x.sec === 'c').map(x => x.id);
+  const ids = items.map(x => x.id), what = ids.length === 1 ? qTitle(ids[0]) : plural(ids.length, 'song');
+  const msg = { remove: 'Removed ' + what + ' from the queue', next: what + (ids.length === 1 ? ' plays next' : ' play next'), end: what + ' moved to the end' }[to];
+  qEdit({ action: 'take', manual, context, to }, msg, () => {
+    queue.manual = queue.manual.filter((_, i) => !manual.includes(i));
+    queue.context = queue.context.filter(id => !context.includes(id));
+    if (to === 'next') queue.manual = [...ids, ...queue.manual];
+    if (to === 'end') queue.context = [...queue.context, ...ids];
+  });
+}
+function qJump(sec, i) {
+  if (sec === 'now') return show('now');
+  jump(sec === 'm' ? 'manual' : 'context', i);
+}
+
+// ---- tap, hold, swipe left / right, drag the grip
+var qG = null, qSelecting = false, qSel = new Set();
+const qItemOf = row => ({ sec: row.dataset.sec, i: +row.dataset.i, id: row.dataset.id });
+$('qList').addEventListener('pointerdown', e => {
+  const row = e.target.closest('.qr'); if (!row || qG || e.target.closest('.qdots')) return;
+  if (e.target.closest('.qgrip')) return qDragStart(e, row);
+  qG = { row, it: qItemOf(row), x: e.clientX, y: e.clientY, mode: null, pid: e.pointerId, fg: row.querySelector('.qfg') };
+  qG.hold = setTimeout(() => { if (qG && !qG.mode) { qG.mode = 'held'; openSheet(qG.it.id, qG.it); } }, 550);
+});
+$('qList').addEventListener('click', e => {
+  const d = e.target.closest('.qdots'); if (d) { const r = d.closest('.qr'); openSheet(r.dataset.id, qItemOf(r)); }
+});
+$('qList').addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('pointermove', e => {
+  if (!qG || e.pointerId !== qG.pid) return;
+  if (qG.mode === 'drag') return qDragMove(e);
+  const dx = e.clientX - qG.x, dy = e.clientY - qG.y;
+  if (!qG.mode) {
+    if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) && qG.it.sec !== 'now' && !qSelecting) { qG.mode = 'swipe'; clearTimeout(qG.hold); try { qG.row.setPointerCapture(qG.pid); } catch {} }
+    else if (Math.abs(dx) > 10 || Math.abs(dy) > 10) { qG.mode = 'none'; clearTimeout(qG.hold); }
+  }
+  if (qG.mode === 'swipe') {
+    const far = Math.abs(dx) > qG.row.offsetWidth * 0.33, bg = qG.row.querySelector('.qbg');
+    qG.fg.style.transform = 'translateX(' + dx + 'px)';
+    bg.className = 'qbg ' + (dx > 0 ? 'next' : 'del');
+    setHTML(bg, dx > 0 ? ICON.next + (far ? 'Release: play next' : 'Play next') : (far ? 'Release: remove' : 'Remove') + ICON.trash);
+    qG.dx = dx; qG.far = far;
+  }
+});
+function qEnd(e, cancelled) {
+  if (!qG || (e && e.pointerId !== qG.pid)) return;
+  clearTimeout(qG.hold);
+  const g = qG; qG = null;
+  if (g.mode === 'drag') return qDragEnd(g, cancelled);
+  if (g.mode === 'swipe') {
+    g.fg.classList.add('snap');
+    if (g.far && !cancelled) {
+      g.fg.style.transform = 'translateX(' + (g.dx > 0 ? '' : '-') + '110%)';
+      setTimeout(() => qTake([g.it], g.dx > 0 ? 'next' : 'remove'), 180);
+    } else { g.fg.style.transform = ''; setTimeout(() => { g.fg.classList.remove('snap'); renderQueue(); }, 220); }
+    return;
+  }
+  if (!g.mode && !cancelled) {
+    if (qSelecting && g.it.sec !== 'now') {
+      const k = g.it.sec + ':' + (g.it.sec === 'c' ? g.it.id : g.it.i);
+      qSel.has(k) ? qSel.delete(k) : qSel.add(k); renderQueue();
+    } else qJump(g.it.sec, g.it.i);
+  }
+}
+window.addEventListener('pointerup', e => qEnd(e, false));
+window.addEventListener('pointercancel', e => qEnd(e, true));
+function qDragStart(e, row) {
+  e.preventDefault();
+  const r = row.getBoundingClientRect(), ph = document.createElement('div');
+  ph.className = 'qph'; ph.style.height = r.height + 'px'; row.after(ph);
+  Object.assign(row.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px' });
+  row.classList.add('qdragging');
+  qG = { mode: 'drag', row, it: qItemOf(row), pid: e.pointerId, off: e.clientY - r.top, ph, y: e.clientY };
+  try { row.setPointerCapture(e.pointerId); } catch {}
+  const em = $('qEm'); if (em) em.style.minHeight = '44px';
+  qAutoScroll();
+}
+function qPlacePh(y) {
+  const list = $('qList');
+  const cands = [...list.querySelectorAll('.qr[data-sec="m"]:not(.qdragging), .qr[data-sec="c"]:not(.qdragging), #qHc')];
+  const t = cands.find(el => { const b = el.getBoundingClientRect(); return y < b.top + b.height / 2; });
+  if (t) { if (t.previousElementSibling !== qG.ph) t.before(qG.ph); }
+  else if (list.lastElementChild !== qG.ph) list.append(qG.ph);
+}
+function qDragMove(e) { qG.y = e.clientY; qG.row.style.top = (e.clientY - qG.off) + 'px'; qPlacePh(e.clientY); }
+function qAutoScroll() {
+  if (!qG || qG.mode !== 'drag') return;
+  const top = 70, bottom = innerHeight - 90;
+  const v = qG.y < top ? -Math.ceil((top - qG.y) / 5) : qG.y > bottom ? Math.ceil((qG.y - bottom) / 5) : 0;
+  if (v) { window.scrollBy(0, v); qPlacePh(qG.y); }
+  requestAnimationFrame(qAutoScroll);
+}
+function qDragEnd(g, cancelled) {
+  // Where it landed: rows before "Next from" are the user's own queue.
+  let sec = 'm', at = 0, to = null;
+  for (const el of $('qList').children) {
+    if (el.id === 'qHc') { sec = 'c'; at = 0; }
+    if (el === g.ph) { to = sec; break; }
+    if (el.classList.contains('qr') && !el.classList.contains('qdragging') && el.dataset.sec === sec) at++;
+  }
+  g.row.classList.remove('qdragging'); g.row.removeAttribute('style'); g.ph.remove();
+  const it = g.it, same = to === it.sec && at === it.i;
+  if (cancelled || !to || same) return renderQueue();
+  const msg = to !== it.sec ? qTitle(it.id) + (to === 'm' ? ' moved into your queue' : ' moved into Next from ' + (queue.contextName || 'All songs')) : 'Moved ' + qTitle(it.id);
+  qEdit({ action: 'place', from: it.sec === 'm' ? 'manual' : 'context', index: it.i, name: it.id, to: to === 'm' ? 'manual' : 'context', at }, msg, () => {
+    if (it.sec === 'm') queue.manual.splice(it.i, 1); else queue.context.splice(it.i, 1);
+    (to === 'm' ? queue.manual : queue.context).splice(at, 0, it.id);
+  });
+}
+
+// ---- select several
+const qSelItems = () => [...qSel].map(k => {
+  const sec = k[0], rest = k.slice(2);
+  return sec === 'm' ? { sec, i: +rest, id: queue.manual[+rest] } : { sec, i: queue.context.indexOf(rest), id: rest };
+}).filter(x => x.id).sort((a, b) => (a.sec === b.sec ? a.i - b.i : a.sec === 'm' ? -1 : 1));
+function qSelDone() { qSelecting = false; qSel.clear(); renderQueue(); }
+$('qSel').onclick = () => { qSelecting = !qSelecting; qSel.clear(); renderQueue(); };
+$('qSelNext').onclick = () => { const it = qSelItems(); if (!it.length) return toast('Tap songs to select them first.'); qSelDone(); qTake(it, 'next'); };
+$('qSelDel').onclick = () => { const it = qSelItems(); if (!it.length) return toast('Tap songs to select them first.'); qSelDone(); qTake(it, 'remove'); };
+$('qSelPl').onclick = () => { const it = qSelItems(); if (!it.length) return toast('Tap songs to select them first.'); openMultiSheet(it.map(x => x.id)); };
+
+$('qShuf').onclick = () => setting({ shuffle: !st.shuffle }).then(loadQueue);
+$('qRep').onclick = () => setting({ repeat: { all: 'one', one: 'off', off: 'all' }[st.repeat] || 'all' }).then(loadQueue);
+$('qClear').onclick = () => {
+  const n = queue.manual.length + queue.context.length + (queue.contextLeft || 0);
+  confirmSheet('Clear the queue?', (st.song ? qTitle(st.song) + ' keeps playing; the ' : 'The ') + plural(n, 'song') + ' after it ' + (n === 1 ? 'is' : 'are') + ' taken out.', 'Clear queue',
+    () => qEdit({ action: 'clear', all: true }, 'Queue cleared', () => { queue.manual = []; queue.context = []; queue.contextLeft = 0; }));
+};
+$('qClose').onclick = () => show('now');
+$('qSave').onclick = async () => {
+  const songs = [st.song, ...queue.manual, ...queue.context].filter(Boolean);
+  const name = prompt('Name for the new playlist (' + plural(songs.length, 'song') + '):', queue.contextName ? queue.contextName + ' queue' : 'My queue');
+  if (!name) return;
+  try { setUser(await api('/api/playlist', { action: 'create', name, songs })); toast('Saved "' + name + '".'); } catch (e) { toast(e.message); }
+};
+$('npSound').onclick = () => { show('piano'); $('soundCard').scrollIntoView({ block: 'start' }); };
+$('panic').onclick = $('panic2').onclick = () => { act('/api/panic'); toast('All keys and pedals released.'); };
+$('seek').oninput = () => { seeking = true; $('pos').textContent = fmt($('seek').value); };
+$('seek').onchange = async () => { await act('/api/seek', { seconds: +$('seek').value }); seeking = false; };
+$('repeatBtn').onclick = () => setting({ repeat: { all: 'one', one: 'off', off: 'all' }[st.repeat] || 'all' });
+$('shuffleBtn').onclick = () => setting({ shuffle: !st.shuffle });
+$('npFav').onclick = () => st.song && toggleFav(st.song);
+$('npAdd').onclick = () => st.song && openSheet(st.song);
+$('quietSw').onclick = () => setting({ quiet: !st.quiet, quietNow: !st.quiet || (st.quietNow && !st.quiet) });
+$('softSw').onclick = () => setting({ softPedal: !st.softPedal });
+$('nightSw').onclick = () => setting({ quietNight: !st.quietNight });
+$('nightStart').onchange = () => act('/api/settings', { nightStart: $('nightStart').value });
+$('nightEnd').onchange = () => act('/api/settings', { nightEnd: $('nightEnd').value });
+for (const k of ['volume2', 'speakers', 'quietMax', 'speed', 'transpose', 'softFloor']) {
+  $(k).oninput = () => {
+    editing = k; render();
+    clearTimeout(editTimer);
+    editTimer = setTimeout(async () => { await act('/api/settings', { [k === 'volume2' ? 'volume' : k]: +$(k).value }); editing = null; }, 150);
+  };
+}
+$('resetSound').onclick = () => act('/api/settings', { speed: 100, transpose: 0 });
+
+// ---------------------------------------------------------------- song rows
+function iconBtn(icon, label, fn, cls) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'icon' + (cls ? ' ' + cls : '');
+  b.innerHTML = ICON[icon]; b.setAttribute('aria-label', label); b.onclick = fn; return b;
+}
+function songRow(s, opts) {
+  const row = document.createElement('div');
+  row.className = 'row' + (s.id === st.song ? ' current' : ''); row.dataset.id = s.id;
+  const main = document.createElement('button'); main.type = 'button'; main.className = 'main';
+  main.innerHTML = '<span class="badge">' + (opts.number || ICON.playSmall) + '</span>' +
+    '<span class="t"><b>' + esc(s.title) + '</b><small>' + bandMark(s) + (dislikedSet.has(s.id) && seg !== 'disliked' ? "Don\u2019t like \u00b7 " : '') + esc(opts.sub || songSub(s, opts.skipGenre)) + '</small></span>';
+  main.setAttribute('aria-label', 'Play ' + s.title);
+  main.onclick = () => opts.onPlay(s);
+  row.append(main, ...(opts.buttons || []));
+  return row;
+}
+function favBtn(s) {
+  const on = favSet.has(s.id);
+  return iconBtn(on ? 'heartOn' : 'heart', (on ? 'Remove ' : 'Add ') + s.title + (on ? ' from favorites' : ' to favorites'), () => toggleFav(s.id), on ? 'fav' : '');
+}
+function undoDislikeBtn(s) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.style.minHeight = '36px';
+  b.textContent = 'Undo'; b.setAttribute('aria-label', "Undo don't like for " + s.title);
+  b.onclick = () => setDisliked(s.id, false); return b;
+}
+function addBtn(s) {
+  const pl = adding && user.playlists.find(p => p.id === adding);
+  if (pl) {
+    const has = pl.songs.includes(s.id);
+    return iconBtn(has ? 'check' : 'plus', (has ? 'Remove ' : 'Add ') + s.title + (has ? ' from ' : ' to ') + pl.name,
+      () => api('/api/playlist', { action: has ? 'remove' : 'add', id: pl.id, song: s.id }).then(setUser).catch(e => toast(e.message)), has ? 'fav' : '');
+  }
+  return iconBtn('addlist', 'Add ' + s.title + ' to a playlist', () => openSheet(s.id));
+}
+
+// ---------------------------------------------------------------- library
+function baseList() {
+  if (seg === 'favorites') return user.favorites.map(id => byId.get(id)).filter(Boolean);
+  if (seg === 'recent') return user.recent.map(r => byId.get(r[0])).filter(Boolean);
+  if (seg === 'disliked') return user.disliked.map(id => byId.get(id)).filter(Boolean);
+  return lib.songs;
+}
+// Pace: how busy each song sounds, in notes started per second (drums left out). The tempo
+// stored in the files is unreliable: many were converted at a fixed 175-180.
+let pace = 'all';
+function paceOf(s) {
+  if (!s.pace) return null;
+  return s.pace < 4 ? 'slow' : s.pace < 6 ? 'medium' : 'fast';
+}
+function currentList() {
+  let songs = baseList();
+  if (pace !== 'all') songs = songs.filter(s => paceOf(s) === pace);
+  if (genre !== 'All') songs = songs.filter(s => s.genre === genre);
+  if (parts !== 'all') {
+    const pc = (st.pianoChannel || 1) - 1;
+    songs = songs.filter(s => s.ch && (parts === 'band') === s.ch.some(c => c !== pc));
+  }
+  const q = fold($('search').value.trim());
+  if (q) { const words = q.split(/\s+/); songs = songs.filter(s => words.every(w => s.key.includes(w))); }
+  return songs;
+}
+function listName() {
+  const q = $('search').value.trim();
+  let name = seg === 'favorites' ? 'Favorites' : seg === 'recent' ? 'Recently played' : seg === 'disliked' ? "Don't like" : 'All songs';
+  if (genre !== 'All') name = seg === 'songs' ? genre : name + ' · ' + genre;
+  if (parts !== 'all') name += parts === 'piano' ? ' · piano only' : ' · with band';
+  if (pace !== 'all') name += ' · ' + pace;
+  return q ? 'Search "' + q + '"' : name;
+}
+function ago(ts) {
+  const d = Date.now() / 1000 - ts;
+  if (d < 3600) return Math.max(1, Math.round(d / 60)) + ' min ago';
+  if (d < 86400) return Math.round(d / 3600) + ' h ago';
+  const days = Math.round(d / 86400);
+  return days === 1 ? 'yesterday' : days < 30 ? days + ' days ago' : new Date(ts * 1000).toLocaleDateString();
+}
+function renderLibrary() {
+  $('libCount').textContent = lib.songs.length ? lib.songs.length.toLocaleString('en-US') + ' songs' : '';
+  document.querySelectorAll('[data-seg]').forEach(b => b.classList.toggle('on', b.dataset.seg === seg));
+  document.querySelectorAll('[data-parts]').forEach(b => b.classList.toggle('on', b.dataset.parts === parts));
+  document.querySelectorAll('[data-pace]').forEach(b => b.classList.toggle('on', b.dataset.pace === pace));
+  const chips = $('genres'); chips.innerHTML = '';
+  for (const g of ['All', ...lib.genres]) {
+    const c = document.createElement('button'); c.type = 'button'; c.className = 'chip' + (g === genre ? ' on' : ''); c.textContent = g;
+    c.onclick = () => { genre = g; limit = 150; renderLibrary(); }; chips.append(c);
+  }
+  $('clearSearch').hidden = !$('search').value;
+  const songs = currentList(), q = $('search').value.trim();
+  $('listInfo').textContent = q ? plural(songs.length, 'song') + ' match "' + q + '"'
+    : seg === 'recent' ? 'Last ' + plural(songs.length, 'song') + ' played'
+    : seg === 'favorites' ? plural(songs.length, 'favorite')
+    : seg === 'disliked' ? plural(songs.length, 'song') + " marked \u201cdon't like\u201d. They don't play in shuffle or by themselves; tap one to play it anyway."
+    : pace !== 'all' ? plural(songs.length, pace + ' song') + (genre !== 'All' ? ' in ' + genre : '') + (pace === 'slow' ? ': calm, fewer than 4 notes a second' : pace === 'fast' ? ': busy, 6 or more notes a second' : ': 4 to 6 notes a second')
+    : parts !== 'all' ? plural(songs.length, 'song') + (parts === 'piano' ? ' with only the piano part' : ' with band or orchestra parts for the speakers')
+    : genre === 'All' ? 'All songs, A to Z' : plural(songs.length, genre + ' song');
+  $('playAll').disabled = $('shuffleAll').disabled = !songs.length;
+  const list = $('songList'); list.innerHTML = '';
+  if (!songs.length) {
+    list.innerHTML = '<div class="empty">' + (!lib.songs.length ? 'No songs yet. Use the add buttons above to upload MIDI files (.mid) or Yamaha floppy songs (.FIL).'
+      : seg === 'favorites' && !user.favorites.length ? 'No favorites yet. Tap the heart next to a song to add it here.'
+      : seg === 'recent' && !user.recent.length ? 'Songs you play show up here.'
+      : seg === 'disliked' && !user.disliked.length ? "No songs marked \u201cdon't like\u201d. Tap the thumbs-down on Now playing to skip a song and keep it out of shuffle." : 'No songs match.') + '</div>';
+  }
+  const ids = songs.map(s => s.id), name = listName();
+  const when = new Map(user.recent);
+  const frag = document.createDocumentFragment();
+  for (const s of songs.slice(0, limit)) {
+    frag.append(songRow(s, { skipGenre: genre !== 'All', sub: seg === 'recent' && when.has(s.id) ? songSub(s, genre !== 'All') + ' · ' + ago(when.get(s.id)) : '',
+      onPlay: x => play(x.id, ids, name),
+      buttons: seg === 'disliked' ? [undoDislikeBtn(s), addBtn(s)] : [favBtn(s), addBtn(s)] }));
+  }
+  list.append(frag);
+  $('showMore').hidden = songs.length <= limit;
+  $('showMore').textContent = 'Show more (' + (songs.length - limit) + ' left)';
+  $('pendingNote').hidden = !lib.pending;
+  $('pendingNote').textContent = 'Reading the details of ' + plural(lib.pending || 0, 'new song') + '. Titles and lengths fill in as it goes.';
+  const pl = adding && user.playlists.find(p => p.id === adding);
+  $('addingBanner').hidden = !pl;
+  if (pl) $('addingText').textContent = 'Adding to "' + pl.name + '" (' + plural(pl.songs.length, 'song') + '). Tap + next to a song.';
+}
+document.querySelectorAll('[data-seg]').forEach(b => b.onclick = () => { seg = b.dataset.seg; limit = 150; renderLibrary(); });
+document.querySelectorAll('[data-parts]').forEach(b => b.onclick = () => { parts = b.dataset.parts; limit = 150; renderLibrary(); });
+document.querySelectorAll('[data-pace]').forEach(b => b.onclick = () => { pace = b.dataset.pace; limit = 150; renderLibrary(); });
+$('search').oninput = () => { limit = 150; renderLibrary(); };
+$('clearSearch').onclick = e => { e.preventDefault(); $('search').value = ''; renderLibrary(); $('search').focus(); };
+$('showMore').onclick = () => { limit += 300; renderLibrary(); };
+$('playAll').onclick = () => playList(currentList().map(s => s.id), listName(), false);
+$('shuffleAll').onclick = () => playList(currentList().map(s => s.id), listName(), true);
+$('addingDone').onclick = () => { openList = adding; adding = null; show('playlist'); };
+
+// Adding songs. A computer (mouse or trackpad) also gets "Add a folder": every song in it and its
+// subfolders, keeping the folder names, which become genres and albums.
+const SONG_FILE = /\.(mid|midi|kar|smf|fil)$/i;
+if (matchMedia('(pointer: fine)').matches) {
+  document.body.classList.add('desk');
+  $('uploadBtn').textContent = '+ Add song files';
+  $('folderBtn').hidden = false;
+}
+let uploading = false;
+async function uploadSongs(items) {  // items: [{ file, dir }]
+  if (uploading || !items.length) return;
+  uploading = true;
+  const note = $('uploadNote'), saved = [], copies = [], deleted = [], problems = [];
+  note.className = 'banner good'; note.hidden = false;
+  for (const [i, { file, dir }] of items.entries()) {
+    note.textContent = 'Uploading ' + (i + 1) + ' of ' + items.length.toLocaleString('en-US') + ': ' + file.name;
+    try {
+      const r = await fetch('/api/upload?name=' + encodeURIComponent(file.name) + (dir ? '&dir=' + encodeURIComponent(dir) : ''), { method: 'POST', body: file });
+      const d = await r.json();
+      if (!r.ok) problems.push(d);
+      else if (d.why === 'copy') copies.push(d.skipped);
+      else if (d.why === 'deleted') deleted.push(d.skipped);
+      else saved.push(d.saved);
+    } catch { problems.push(file.name + ': upload failed.'); }
+  }
+  const parts = [];
+  if (saved.length) parts.push('Added ' + plural(saved.length, 'song') + '. They appear in the list in a few seconds.');
+  if (copies.length) parts.push('Skipped ' + plural(copies.length, 'song') + ' already on the Pi.');
+  if (deleted.length) parts.push('Skipped ' + plural(deleted.length, 'song') + ' you deleted before.');
+  if (problems.length) parts.push(plural(problems.length, 'file') + ' not added: ' + problems.slice(0, 5).join(' ') + (problems.length > 5 ? ' …' : ''));
+  note.textContent = parts.join(' ') || 'Nothing to add.';
+  note.className = 'banner ' + (problems.length && !saved.length ? 'bad' : 'good');
+  uploading = false;
+}
+$('uploadBtn').onclick = () => $('fileInput').click();
+$('folderBtn').onclick = () => $('folderInput').click();
+$('fileInput').onchange = async () => {
+  const files = [...$('fileInput').files]; $('fileInput').value = '';
+  await uploadSongs(files.map(file => ({ file, dir: '' })));
+};
+$('folderInput').onchange = async () => {
+  const all = [...$('folderInput').files]; $('folderInput').value = '';
+  const songs = all.filter(f => SONG_FILE.test(f.name) && !f.name.startsWith('.'));
+  if (!songs.length) { toast('No MIDI or floppy songs in that folder.'); return; }
+  await uploadSongs(songs.map(file => ({ file, dir: (file.webkitRelativePath || '').split('/').slice(0, -1).join('/') })));
+};
+
+// ---------------------------------------------------------------- add-to-playlist sheet
+function openSheet(id, qItem) { sheetSong = id; sheetQ = qItem || null; renderSheet(); $('sheet').hidden = false; }
+let sheetQ = null;
+function customSheet(title, sub, build) {
+  sheetSong = null; sheetQ = null;
+  $('sheetTitle').textContent = title; $('sheetSub').textContent = sub || '';
+  const body = $('sheetBody'); body.innerHTML = ''; build(body); $('sheet').hidden = false;
+}
+function confirmSheet(title, text, yes, fn) {
+  customSheet(title, '', body => {
+    const p = document.createElement('p'); p.className = 'muted'; p.style.fontSize = '15px'; p.textContent = text;
+    const row = document.createElement('div'); row.className = 'btn-row';
+    row.innerHTML = '<button class="btn danger" type="button"></button><button class="btn" type="button">Cancel</button>';
+    row.children[0].textContent = yes;
+    row.children[0].onclick = () => { closeSheet(); fn(); }; row.children[1].onclick = closeSheet;
+    body.append(p, row);
+  });
+}
+function openMultiSheet(ids) {
+  const what = plural(ids.length, 'song');
+  customSheet('Add ' + what + ' to a playlist', 'Pick one, or make a new one.', body => {
+    const list = document.createElement('div'); list.className = 'list';
+    if (!user.playlists.length) list.innerHTML = '<div class="empty">No playlists yet. Make one below.</div>';
+    for (const p of user.playlists) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'prow';
+      b.innerHTML = '<span class="badge">' + ICON.plus + '</span><span class="t" style="flex:1"><b>' + esc(p.name) + '</b><small>' + plural(p.songs.length, 'song') + '</small></span>';
+      b.onclick = async () => {
+        closeSheet(); qSelDone();
+        try { for (const id of ids) if (!p.songs.includes(id)) setUser(await api('/api/playlist', { action: 'add', id: p.id, song: id })); toast('Added ' + what + ' to "' + p.name + '".'); } catch (e) { toast(e.message); }
+      };
+      list.append(b);
+    }
+    const make = document.createElement('div'); make.style.cssText = 'display:flex;gap:8px;margin-top:12px';
+    make.innerHTML = '<input class="text" id="multiName" placeholder="New playlist name" aria-label="New playlist name" style="flex:1"><button class="btn" type="button" id="multiCreate">' + ICON.plus + 'Create</button>';
+    body.append(list, make);
+    $('multiCreate').onclick = async () => {
+      const name = $('multiName').value.trim(); if (!name) return $('multiName').focus();
+      closeSheet(); qSelDone();
+      try { setUser(await api('/api/playlist', { action: 'create', name, songs: ids })); toast('Made "' + name + '" with ' + what + '.'); } catch (e) { toast(e.message); }
+    };
+  });
+}
+function closeSheet() { $('sheet').hidden = true; sheetSong = null; sheetQ = null; }
+$('sheetDone').onclick = closeSheet;
+$('sheet').onclick = e => { if (e.target === $('sheet')) closeSheet(); };
+function renderSheet() {
+  const s = byId.get(sheetSong), typed = $('newName') ? $('newName').value : '';
+  $('sheetTitle').textContent = s ? s.title : sheetSong;
+  $('sheetSub').textContent = s ? [songSub(s), bandMark(s) ? 'has parts for the speakers' : 'piano only'].filter(Boolean).join(' \u00b7 ') : '';
+  const body = $('sheetBody'); body.innerHTML = '';
+  const top = document.createElement('div'); top.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px';
+  const mk = (html, fn, cls) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (cls ? ' ' + cls : ''); b.innerHTML = html; b.onclick = fn; return b; };
+  const dis = dislikedSet.has(sheetSong), fav = favSet.has(sheetSong), q = sheetQ, id = sheetSong;
+  if (q && q.sec !== 'now') {
+    const qrow = document.createElement('div'); qrow.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px';
+    qrow.append(mk(ICON.play + 'Play now', () => { closeSheet(); qJump(q.sec, q.i); }, 'pri'),
+                mk(ICON.next + 'Play next', () => { closeSheet(); qTake([q], 'next'); }),
+                mk(ICON.list + 'Move to end', () => { closeSheet(); qTake([q], 'end'); }),
+                mk(ICON.x + 'Remove from queue', () => { closeSheet(); qTake([q], 'remove'); }));
+    body.append(qrow);
+  }
+  top.append(mk((fav ? ICON.heartOn : ICON.heart) + (fav ? 'Favorite' : 'Add to favorites'), () => toggleFav(id)));
+  if (!q || q.sec === 'now') top.append(mk(ICON.next + 'Play next', () => { queueAdd(sheetSong, 'next'); closeSheet(); }, 'pri'),
+             mk(ICON.list + 'Add to queue', () => { queueAdd(sheetSong, 'add'); closeSheet(); }));
+  top.append(mk((dis ? ICON.thumbDownOn : ICON.thumbDown) + (dis ? "Undo don\u2019t like" : "Don\u2019t like"), () => { setDisliked(sheetSong, !dis); closeSheet(); }));
+  const plLbl = document.createElement('div'); plLbl.className = 'lbl'; plLbl.textContent = 'Add to playlist';
+  body.append(top, plLbl);
+  const list = document.createElement('div'); list.className = 'list';
+  if (!user.playlists.length) list.innerHTML = '<div class="empty">No playlists yet. Make one below.</div>';
+  for (const p of user.playlists) {
+    const has = p.songs.includes(sheetSong);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'prow';
+    b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', has);
+    b.innerHTML = '<span class="badge' + (has ? ' on' : '') + '">' + (has ? ICON.check : ICON.plus) + '</span><span class="t" style="flex:1"><b>' + esc(p.name) + '</b><small>' + plural(p.songs.length, 'song') + '</small></span>';
+    b.onclick = () => api('/api/playlist', { action: has ? 'remove' : 'add', id: p.id, song: sheetSong }).then(setUser).catch(e => toast(e.message));
+    list.append(b);
+  }
+  const make = document.createElement('div'); make.style.cssText = 'display:flex;gap:8px;margin-top:12px';
+  make.innerHTML = '<input class="text" id="newName" placeholder="New playlist name" aria-label="New playlist name" style="flex:1"><button class="btn" type="button" id="createBtn">' + ICON.plus + 'Create</button>';
+  const del = mk(ICON.trash + 'Delete forever', null, 'danger-text');
+  top.append(del);
+  del.onclick = async () => {
+    if (!s || !confirm('Delete "' + s.title + '" forever? It is removed from the Pi, favorites and playlists, and never copied to the Pi again. (If you change your mind: Piano tab \u203a Songs on the Pi \u203a Deleted songs \u203a Restore.)')) return;
+    try { await api('/api/songs?name=' + encodeURIComponent(s.id), undefined, 'DELETE'); toast('Deleted.'); closeSheet(); } catch (e) { toast(e.message); }
+    refresh();
+  };
+  body.append(list, make);
+  $('newName').value = typed;
+  const create = async () => {
+    const name = $('newName').value.trim(); if (!name) { $('newName').focus(); return; }
+    $('newName').value = '';
+    try { setUser(await api('/api/playlist', { action: 'create', name, songs: [sheetSong] })); toast('Made "' + name + '".'); } catch (e) { toast(e.message); }
+  };
+  $('createBtn').onclick = create;
+  $('newName').onkeydown = e => { if (e.key === 'Enter') create(); };
+}
+
+// ---------------------------------------------------------------- playlists
+const plDuration = ids => ids.reduce((t, id) => t + (byId.get(id)?.duration || 0), 0);
+function renderPlaylists() {
+  const made = $('madeList'); made.innerHTML = '';
+  for (const [key, name, icon, sub] of [['favorites', 'Favorites', 'heartOn', plural(user.favorites.length, 'song') + ' · every song with a heart'],
+                                         ['recent', 'Recently played', 'clock', 'The last ' + plural(user.recent.length, 'song') + ' played']]) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'prow';
+    b.innerHTML = '<span class="badge" style="color:' + (key === 'favorites' ? 'var(--heart)' : 'var(--muted)') + '">' + ICON[icon] + '</span><span class="t" style="flex:1"><b>' + name + '</b><small>' + sub + '</small></span>' + ICON.chev;
+    b.onclick = () => { openList = key; show('playlist'); };
+    made.append(b);
+  }
+  const lists = $('userLists'); lists.innerHTML = '';
+  if (!user.playlists.length) lists.innerHTML = '<div class="empty">No playlists yet. Tap "New", or the add-to-playlist button next to any song.</div>';
+  for (const p of user.playlists) {
+    const row = document.createElement('div'); row.className = 'row';
+    const main = document.createElement('button'); main.type = 'button'; main.className = 'main';
+    main.innerHTML = '<span class="badge">' + ICON.list + '</span><span class="t"><b>' + esc(p.name) + '</b><small>' + plural(p.songs.length, 'song') + ' · ' + fmtLong(plDuration(p.songs)) + '</small></span>';
+    main.onclick = () => { openList = p.id; show('playlist'); };
+    row.append(main, iconBtn('play', 'Play ' + p.name, () => playList(p.songs, p.name, false)), iconBtn('shuffle', 'Shuffle ' + p.name, () => playList(p.songs, p.name, true)));
+    lists.append(row);
+  }
+}
+$('newPlaylist').onclick = async () => {
+  const name = (prompt('Name for the new playlist:') || '').trim(); if (!name) return;
+  try { const r = await api('/api/playlist', { action: 'create', name }); setUser(r); openList = r.id; show('playlist'); } catch (e) { toast(e.message); }
+};
+function openPlaylistData() {
+  if (openList === 'favorites') return { name: 'Favorites', songs: user.favorites, made: true };
+  if (openList === 'recent') return { name: 'Recently played', songs: user.recent.map(r => r[0]), made: true, recent: true };
+  return user.playlists.find(p => p.id === openList);
+}
+function renderPlaylist() {
+  const p = openPlaylistData();
+  if (!p) { show('playlists'); return; }
+  $('plName').textContent = p.name;
+  $('plInfo').textContent = plural(p.songs.length, 'song') + ' · ' + fmtLong(plDuration(p.songs));
+  $('plEdit').hidden = $('plAdd').hidden = !!p.made; $('plRecentEdit').hidden = !p.recent;
+  $('plPlay').disabled = $('plShuffle').disabled = !p.songs.length;
+  const list = $('plSongs'); list.innerHTML = '';
+  if (!p.songs.length) list.innerHTML = '<div class="empty">' + (p.recent ? 'Songs you play show up here.' : p.made ? 'Tap the heart next to a song to add it here.' : 'No songs yet. Tap "Add songs".') + '</div>';
+  p.songs.forEach((id, i) => {
+    const s = byId.get(id); if (!s) return;
+    const buttons = p.made ? [favBtn(s), iconBtn('addlist', 'Add ' + s.title + ' to a playlist', () => openSheet(s.id))]
+      : [iconBtn('up', 'Move ' + s.title + ' up', () => editPl({ action: 'move', song: id, by: -1 })),
+         iconBtn('down', 'Move ' + s.title + ' down', () => editPl({ action: 'move', song: id, by: 1 })),
+         iconBtn('x', 'Remove ' + s.title + ' from this playlist', () => editPl({ action: 'remove', song: id }))];
+    list.append(songRow(s, { number: p.made ? 0 : i + 1, onPlay: x => play(x.id, p.songs, p.name), buttons }));
+  });
+}
+function editPl(b) { api('/api/playlist', Object.assign({ id: openList }, b)).then(setUser).catch(e => toast(e.message)); }
+$('plPlay').onclick = () => { const p = openPlaylistData(); if (p) playList(p.songs, p.name, false); };
+$('plShuffle').onclick = () => { const p = openPlaylistData(); if (p) playList(p.songs, p.name, true); };
+$('plAdd').onclick = () => { adding = openList; seg = 'songs'; genre = 'All'; limit = 150; $('search').value = ''; show('library'); };
+$('plRename').onclick = () => { const p = openPlaylistData(); const name = (prompt('New name for "' + p.name + '":', p.name) || '').trim(); if (name) editPl({ action: 'rename', name }); };
+$('plDelete').onclick = async () => {
+  const p = openPlaylistData();
+  if (!confirm('Delete the playlist "' + p.name + '"? The songs stay in the library.')) return;
+  try { setUser(await api('/api/playlist', { action: 'delete', id: openList })); show('playlists'); } catch (e) { toast(e.message); }
+};
+$('clearRecent').onclick = async () => { if (confirm('Clear the list of recently played songs?')) { try { setUser(await api('/api/recent/clear', {})); } catch (e) { toast(e.message); } } };
+
+// ---------------------------------------------------------------- piano
+let songTimer = 0, songWasImporting = false;
+async function loadSongStatus() {
+  clearTimeout(songTimer);
+  try {
+    const s = await api('/api/songs/status');
+    $('songCount').innerHTML = '<b>' + plural(lib.songs.length, 'song') + '</b>';
+    $('ghSongs').hidden = !s.canImport;
+    $('songImport').disabled = s.importing;
+    $('songImport').textContent = s.importing ? 'Getting songs\u2026' : 'Get new songs from GitHub';
+    $('songImportMsg').textContent = s.message || '';
+    $('delSummary').textContent = 'Deleted songs (' + s.deleted.length + ')';
+    const list = $('delList'); list.innerHTML = '';
+    if (!s.deleted.length) list.innerHTML = '<div class="muted">None. To delete a song for good, tap <span data-icon="addlist"></span> next to it, then \u201cDelete forever\u201d.</div>';
+    for (const d of s.deleted) {
+      const row = document.createElement('div'); row.className = 'prow';
+      row.innerHTML = '<span class="t" style="flex:1"><b>' + esc(d.name.split('/').pop().replace(/\.[^.]+$/, '')) + '</b><small>' + esc(d.name.split('/').slice(1, -1).join(' \u203a ')) + '</small></span>';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = 'Restore';
+      b.onclick = async () => { if (await act('/api/songs/restore', { id: d.id })) { toast('Restored.'); refresh(); loadSongStatus(); } };
+      row.append(b); list.append(row);
+    }
+    list.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = ICON[el.dataset.icon]);
+    if (s.importing) songTimer = setTimeout(loadSongStatus, 5000);
+    else if (songWasImporting) refresh();
+    songWasImporting = s.importing;
+  } catch (e) { $('songImportMsg').textContent = e.message; }
+}
+$('songImport').onclick = async () => { if (await act('/api/songs/import')) loadSongStatus(); };
+let updInfo = null, updTimer = 0;
+async function loadUpdate(check = true) {
+  if (check) $('updState').textContent = 'Checking GitHub for a newer version\u2026';
+  try {
+    const was = updInfo?.installing;
+    const u = updInfo = await api('/api/update' + (check ? '?check=1' : ''));
+    if (was && !u.installing && !check) return loadUpdate(true);  // just finished: show where it stands
+    $('updVersion').innerHTML = u.version ? '<b>Version ' + u.version + '</b>' + (u.date ? ' <span class="muted">\u00b7 ' + esc(u.date) + '</span>' : '') : '';
+    $('updCheck').disabled = !u.autoUpdate;
+    $('updNow').hidden = !(u.autoUpdate && u.behind > 0) || u.installing;
+    $('updCheck').hidden = !!u.installing;
+    $('updChanges').innerHTML = '';
+    clearTimeout(updTimer);
+    if (u.installing) {
+      $('updState').innerHTML = '<b style="color:var(--acc)">Installing an update\u2026</b> This can take a few minutes. The remote restarts when it\u2019s done.';
+      updTimer = setTimeout(() => loadUpdate(false), 10000);
+    } else if (!u.autoUpdate) $('updState').textContent = "Updating from the remote isn't set up yet: see \u201cUpdating the program\u201d in the guide.";
+    else if (check && u.reached === false) $('updState').textContent = "Couldn't reach GitHub. Check that the Pi is online.";
+    else if (u.behind > 0) {
+      $('updState').innerHTML = '<b style="color:var(--acc)">Update available: version ' + u.latest + '</b> (' + plural(u.behind, 'newer change') + ')';
+      $('updChanges').innerHTML = 'What\u2019s new:<br>' + u.changes.map(c => '\u2022 ' + esc(c)).join('<br>') + (u.behind > u.changes.length ? '<br>\u2022 \u2026and ' + (u.behind - u.changes.length) + ' more' : '');
+    } else if (check) $('updState').innerHTML = '\u2713 You have the latest version.';
+    $('updLast').textContent = u.lastCheck ? 'Last update: ' + u.lastCheck : '';
+  } catch (e) {
+    if (updInfo?.installing) { updTimer = setTimeout(() => loadUpdate(false), 10000); return; }  // the remote is restarting
+    $('updState').textContent = "Couldn't check: " + e.message;
+  }
+}
+$('updCheck').onclick = () => loadUpdate(true);
+$('updNow').onclick = async () => {
+  if (await act('/api/update')) {
+    setTimeout(() => loadUpdate(false), 1500);
+  }
+};
+async function loadDevices() {
+  const sel = $('device');
+  try {
+    const ports = await api('/api/devices');
+    sel.innerHTML = '';
+    const auto = document.createElement('option'); auto.value = ''; auto.textContent = 'Automatic (first MIDI device found)'; sel.append(auto);
+    const names = new Set(ports); if (st.wantedDevice) names.add(st.wantedDevice);
+    for (const n of names) { const o = document.createElement('option'); o.value = n; o.textContent = n + (ports.includes(n) ? '' : ' (not found)'); sel.append(o); }
+    sel.value = st.wantedDevice || '';
+  } catch (e) { toast('Could not list MIDI devices: ' + e.message); }
+}
+$('device').onchange = async () => { await act('/api/device', { name: $('device').value }); loadDevices(); };
+$('refreshDevices').onclick = loadDevices;
+$('reconnect').onclick = async () => { await act('/api/device', { name: $('device').value }); setTimeout(() => toast(st.connected ? 'Connected.' : 'Still not connected. Is the piano on?'), 1500); };
+$('test').onclick = async () => { if (await act('/api/test')) toast('Playing a test scale on channel ' + $('channel').value + '…'); };
+$('testSoft').onclick = async () => { if (await act('/api/test', { soft: true })) toast('Playing 10 notes at strength ' + $('softFloor').value + '. Listen for any that stay silent.'); };
+$('allParts').onchange = () => act('/api/settings', { allPartsOnPiano: $('allParts').checked });
+$('skipDrums').onchange = () => act('/api/settings', { skipDrums: $('skipDrums').checked });
+$('songSounds').onchange = () => act('/api/settings', { songSounds: $('songSounds').checked });
+for (let c = 1; c <= 16; c++) { const o = document.createElement('option'); o.value = c; o.textContent = 'Channel ' + c; $('channel').append(o); }
+$('channel').onchange = () => act('/api/settings', { pianoChannel: +$('channel').value });
+$('btScan').onclick = async () => {
+  const b = $('btScan'); b.disabled = true; b.textContent = 'Looking (about 15 seconds)…';
+  $('btList').innerHTML = '';
+  try {
+    await api('/api/bt/scan', {});
+    let r; do { await new Promise(res => setTimeout(res, 1500)); r = await api('/api/bt'); } while (r.scanning);
+    renderBt(r.found || []);
+  } catch (e) { toast(e.message); }
+  b.disabled = false; b.textContent = 'Find Bluetooth MIDI devices';
+};
+function renderBt(found) {
+  const list = $('btList'); list.innerHTML = '';
+  if (!found.length) { list.innerHTML = '<div class="empty">Nothing found. Is the piano on, and the adapter\'s light on?</div>'; return; }
+  for (const d of found) {
+    const row = document.createElement('div'); row.className = 'bt';
+    row.innerHTML = '<div><b>' + esc(d.name) + (d.midi ? '<span class="tag">MIDI</span>' : '') + '</b><small>' + esc(d.address + (d.connected ? ' · connected' : '')) + '</small></div>';
+    const use = document.createElement('button'); use.type = 'button'; use.className = 'btn' + (d.midi ? ' pri' : ''); use.textContent = 'Use this';
+    use.onclick = async () => { await act('/api/bt/use', { address: d.address, name: d.name }); toast('Connecting to ' + d.name + '…'); };
+    row.append(use); list.append(row);
+  }
+}
+$('btForget').onclick = async () => { if (confirm('Stop using this Bluetooth adapter?')) await act('/api/bt/use', { address: '', name: '' }); };
+
+// ---------------------------------------------------------------- color themes (saved on this phone)
+const THEMES = [
+  ['walnut', 'Walnut', 'Dark wood and brass. The standard look.', '#16130F', '#221D17', '#D9A441'],
+  ['ivory', 'Ivory', 'Light, like piano keys. Easy to read in daylight.', '#F7F3EA', '#FFFFFF', '#A8741A'],
+  ['ebony', 'Ebony & ivory', 'Pure black and white.', '#000000', '#1E1E1E', '#FFFFFF'],
+  ['midnight', 'Midnight blue', 'Calm dark blue for evenings.', '#0E1524', '#16203A', '#7AB0FF'],
+  ['rosewood', 'Rosewood', 'Deep red-brown with a rose accent.', '#1A1012', '#26181B', '#E58A95'],
+  ['forest', 'Forest', 'Dark green with a soft green accent.', '#0F1A14', '#16251D', '#86C79C'],
+  ['contrast', 'High contrast', 'Black, white and yellow. Biggest difference for tired eyes.', '#000000', '#FFFFFF', '#FFD400'],
+];
+const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+let theme = store.get('theme') || 'walnut', autoTheme = store.get('autoTheme') === '1';
+const lightQuery = window.matchMedia('(prefers-color-scheme: light)');
+const themeInfo = k => THEMES.find(x => x[0] === k) || THEMES[0];
+function applyTheme() {
+  const t = autoTheme && lightQuery.matches ? 'ivory' : theme;
+  document.documentElement.className = 't-' + t;
+  document.documentElement.style.colorScheme = t === 'ivory' ? 'light' : 'dark';
+  $('themeColor').content = themeInfo(t)[3];
+  $('themeName').textContent = themeInfo(theme)[1] + (autoTheme ? ' · Automatic' : '');
+}
+function renderThemes() {
+  $('autoSw').classList.toggle('on', autoTheme); $('autoSw').setAttribute('aria-checked', autoTheme);
+  const list = $('themeList'); list.innerHTML = '';
+  for (const [key, name, desc, c1, c2, c3] of THEMES) {
+    const on = key === theme;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'prow'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', on);
+    b.innerHTML = '<span class="swatch"><span style="background:' + c1 + '"></span><span style="background:' + c2 + '"></span><span style="background:' + c3 + '"></span></span>' +
+      '<span class="t" style="flex:1"><b>' + name + '</b><small>' + desc + '</small></span><span class="badge' + (on ? ' on' : '') + '" style="width:28px;height:28px;border-radius:50%">' + (on ? ICON.check : '') + '</span>';
+    b.onclick = () => { theme = key; store.set('theme', key); applyTheme(); renderThemes(); };
+    list.append(b);
+  }
+}
+$('autoSw').onclick = () => { autoTheme = !autoTheme; store.set('autoTheme', autoTheme ? '1' : '0'); applyTheme(); renderThemes(); };
+if (lightQuery.addEventListener) lightQuery.addEventListener('change', applyTheme);
+applyTheme();
+
+// ---------------------------------------------------------------- address for other devices
+let qrLoaded = null;
+async function loadAddress() {
+  let a; try { a = await api('/api/address'); } catch { return; }
+  const port = location.port ? ':' + location.port : '';
+  const urls = [a.ip && 'http://' + a.ip + port, a.name && 'http://' + a.name + port].filter(Boolean);
+  const list = $('addrList'); list.innerHTML = '';
+  for (const u of urls) {
+    const row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:center;gap:8px;margin:4px 0';
+    row.innerHTML = '<b style="flex:1;font-size:18px;word-break:break-all">' + esc(u) + '</b>';
+    const c = document.createElement('button'); c.type = 'button'; c.className = 'btn'; c.textContent = 'Copy';
+    c.onclick = async () => { try { await navigator.clipboard.writeText(u); toast('Copied.'); } catch { prompt('Copy this address:', u); } };
+    row.append(c); list.append(row);
+  }
+  if (!urls.length) return;
+  qrLoaded = qrLoaded || new Promise(res => { const sc = document.createElement('script'); sc.src = '/qrcode.js'; sc.onload = sc.onerror = res; document.head.append(sc); });
+  await qrLoaded;
+  try { const q = qrcode(0, 'M'); q.addData(urls[0]); q.make(); $('addrQr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch { $('addrQr').hidden = true; }
+}
+
+// ---------------------------------------------------------------- duplicates
+let dupSeg = 'versions';
+const titleKey = t => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+function dupSets() {
+  const by = new Map();
+  for (const s of lib.songs) { const k = titleKey(s.title); if (!by.has(k)) by.set(k, []); by.get(k).push(s); }
+  const sets = [];
+  for (const songs of by.values()) {
+    if (songs.length < 2) continue;
+    const recs = new Map();  // recording number -> songs that are copies of it
+    songs.forEach((s, i) => { const r = s.dup ? 'r' + s.dup.rec : 'u' + i; if (!recs.has(r)) recs.set(r, []); recs.get(r).push(s); });
+    const groups = [...recs.values()];
+    const extra = groups.flatMap(g => g.length > 1 ? g.filter(s => !(s.dup && s.dup.keep) && g.some(x => x.dup && x.dup.keep)) : []);
+    // the softest version: this piano already plays loud, so it is the one we suggest keeping
+    const touch = g => g[0].dup && g[0].dup.v;
+    let softest = null;
+    if (groups.length > 1 && groups.every(touch)) {
+      const vs = groups.map(touch), lo = Math.min(...vs);
+      if (Math.max(...vs) - lo >= 8) softest = groups[vs.indexOf(lo)];
+      groups.sort((a, b) => touch(a) - touch(b));
+    }
+    sets.push({ title: songs[0].title, songs, groups, extra, versions: groups.length, softest });
+  }
+  return sets.sort((a, b) => a.title.localeCompare(b.title));
+}
+function strength(v) { return !v ? '' : (v < 45 ? 'plays softly' : v < 70 ? 'medium touch' : 'plays hard') + ' (' + Math.round(v / 127 * 100) + '%)'; }
+function versionInfo(s) {
+  const d = s.dup || {};
+  return [s.duration ? fmt(s.duration) : '', isBand(s) ? 'with band' : 'piano only', d.n ? d.n.toLocaleString() + ' notes' : '', strength(d.v),
+          s.composer ? s.composer.split('/')[0] : s.pianist || ''].filter(Boolean).join(' \u00b7 ');
+}
+function isBand(s) { return (s.ch || []).some(c => c !== (st.pianoChannel || 1) - 1); }
+// a small speaker after the title: the song has parts (band, orchestra, drums) for the piano's speakers
+function bandMark(s) { return s && isBand(s) ? '<span class="bandic" title="Has parts for the speakers" aria-label="(has parts for the speakers)">' + ICON.speaker + '</span>' : ''; }
+async function deleteSongs(ids, what) {
+  if (!ids.length) return;
+  if (!confirm('Delete ' + what + ' forever? ' + plural(ids.length, 'song') + ' will be removed from the Pi, favorites and playlists, and never copied to the Pi again. You can restore them under Piano \u203a Songs on the Pi \u203a Deleted songs.')) return;
+  try {
+    const r = await api('/api/songs/delete', { names: ids });
+    toast('Deleted ' + plural(r.deleted, 'song') + '.' + (r.failed.length ? ' ' + r.failed.length + " couldn't be deleted." : ''));
+    for (const id of ids) byId.delete(id);
+    lib.songs = lib.songs.filter(s => !ids.includes(s.id));
+    renderDups();
+  } catch (e) { toast(e.message); }
+}
+function renderDups() {
+  if (!lib || !lib.songs) return;
+  const sets = dupSets(), extra = sets.flatMap(x => x.extra);
+  const withVersions = sets.filter(x => x.versions > 1);
+  $('dupIntro').innerHTML = '<b>' + plural(sets.length, 'title') + '</b> have more than one song. ' +
+    '<b>' + plural(extra.length, 'song') + '</b> are extra copies of the same recording: the same notes, only the file differs (a second or two of silence, or the name). ' +
+    '<b>' + plural(withVersions.length, 'title') + '</b> have truly different versions: other recordings or arrangements, which you can play and compare.';
+  $('dupCopies').textContent = 'Delete the ' + plural(extra.length, 'extra copy', 'extra copies') + ' (keeps one of each)';
+  $('dupCopies').hidden = !extra.length;
+  $('dupCopies').onclick = () => deleteSongs(extra.map(s => s.id), 'the ' + plural(extra.length, 'extra copy', 'extra copies'));
+  const soft = sets.filter(x => x.softest);
+  const softDel = soft.flatMap(x => { const keep = x.softest.find(s => s.dup && s.dup.keep) || x.softest[0]; return x.songs.filter(s => s.id !== keep.id).map(s => s.id); });
+  $('dupSoftest').textContent = 'Keep the softest version of ' + plural(soft.length, 'title') + ' (deletes ' + plural(softDel.length, 'song') + ')';
+  $('dupSoftest').hidden = !soft.length;
+  $('dupSoftest').onclick = () => deleteSongs(softDel, 'every version but the softest of ' + plural(soft.length, 'title'));
+  document.querySelectorAll('#dupSeg button').forEach(b => b.classList.toggle('on', b.dataset.dseg === dupSeg));
+  const shown = sets.filter(x => dupSeg === 'all' || (dupSeg === 'copies' ? x.extra.length : x.versions > 1));
+  $('dupSegText').textContent = dupSeg === 'versions' ? 'Tap a version to play it on the piano; Next plays the next version. Then tap Keep on the one you like: the others are deleted.'
+    : dupSeg === 'copies' ? 'These sound the same. The copy marked "keep" has the tidiest file name.' : '';
+  const list = $('dupList'); list.innerHTML = '';
+  for (const x of shown) {
+    const card = document.createElement('div'); card.className = 'card';
+    const h = document.createElement('div'); h.className = 'lbl big'; h.textContent = x.title + ' \u00b7 ' + plural(x.songs.length, 'song');
+    card.append(h);
+    const ids = x.groups.map(g => (g.find(s => s.dup && s.dup.keep) || g[0]).id);
+    x.groups.forEach((g, gi) => {
+      const lst = document.createElement('div'); lst.className = 'list';
+      g.forEach(s => {
+        const keepThis = document.createElement('button'); keepThis.type = 'button'; keepThis.className = 'btn'; keepThis.style.minHeight = '36px';
+        keepThis.textContent = 'Keep';
+        keepThis.setAttribute('aria-label', 'Keep only this version, delete the others');
+        keepThis.onclick = () => deleteSongs(x.songs.filter(o => o.id !== s.id).map(o => o.id), (x.songs.length === 2 ? 'the other version' : 'the other ' + (x.songs.length - 1) + ' versions') + ' of "' + x.title + '"');
+        const note = (x.softest === g ? 'Softest: suggested keeper \u00b7 ' : '') +
+          (g.length > 1 ? (s.dup && s.dup.keep ? 'Copy we suggest keeping \u00b7 ' : 'Same recording as the copy we suggest keeping \u00b7 ') : '');
+        const sp = s.dup && s.dup.speed ? 'Same notes as another version but a different speed \u00b7 ' : '';
+        const row = songRow({ ...s, title: 'Version ' + (gi + 1) + (g.length > 1 ? ' (copy ' + (g.indexOf(s) + 1) + ')' : '') }, { number: String(gi + 1), sub: note + sp + versionInfo(s) + (s.album ? ' \u00b7 ' + s.album : ''),
+          onPlay: () => play(s.id, ids.includes(s.id) ? ids : [s.id, ...ids.filter(i => i !== s.id)], 'Versions of ' + x.title), buttons: [keepThis] });
+        row.classList.add('wrap'); lst.append(row);
+      });
+      card.append(lst);
+    });
+    list.append(card);
+  }
+  if (!shown.length) list.innerHTML = '<div class="empty">None left. Nice.</div>';
+}
+document.querySelectorAll('#dupSeg button').forEach(b => b.onclick = () => { dupSeg = b.dataset.dseg; renderDups(); });
+
+// ---------------------------------------------------------------- start
+refresh().then(() => show(view));
+document.addEventListener('touchstart', () => {}, { passive: true });  // makes :active work on iPhone
+setInterval(refresh, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+</script>
+</body>
+</html>
