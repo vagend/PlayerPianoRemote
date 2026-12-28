@@ -2,7 +2,7 @@
 
 ![Player Piano Remote on three phones: the Library, Now playing and the queue](docs/hero.png)
 
-Play MIDI songs on a player piano from your phone. A Raspberry Pi sits by the piano, and any phone, tablet or computer on your Wi-Fi controls it in the web browser: nothing to install on the phone.
+A remote for your player piano. A Raspberry Pi by the piano stores your MIDI songs and plays them on the piano. Any phone, tablet or computer on your Wi-Fi is the remote, in its web browser: nothing to install.
 
 **Phone or computer** → Wi-Fi → **Raspberry Pi** by the piano → USB MIDI cable → **the piano's MIDI IN**
 
@@ -91,7 +91,7 @@ Plan on about 45 minutes. Most of it is waiting.
    On a Pi Zero W this takes 10 to 20 minutes. It ends with:
    ```
    Piano Remote is running.
-   On your phone (same Wi-Fi), open:   http://piano.local
+   On a phone, tablet or computer (same Wi-Fi), open:   http://piano.local
    ```
    If it stops with "Couldn't install the MIDI libraries", check the Pi is online and run the last line again.
 4. Type `exit`. You won't need the command line again.
@@ -100,7 +100,7 @@ Plan on about 45 minutes. Most of it is waiting.
 
 1. Plug the OTG adapter into the Pi's micro-USB port marked **USB** (on a Pi Zero, the middle one, not PWR), and the MIDI cable into the adapter.
 2. Plug the cable's **OUT** plug into the piano's **MIDI IN**. Leave its other plug unplugged. Turn the piano on.
-3. On your phone, open **http://piano.local** and tap **Piano** at the bottom. The dot at the top turns green and names the cable.
+3. On a phone, tablet or computer, open **http://piano.local** and tap **Piano** at the bottom. The dot at the top turns green and names the cable.
 4. Tap **Play a test scale**. The piano plays a C major scale up and down.
    - **Silent?** Swap the cable's two plugs. Still silent: change **Piano's MIDI channel** (most player pianos listen on 1; some on 2 or 3).
    - **With a Bluetooth adapter instead:** tap **Find Bluetooth MIDI devices**, then **Use this** next to your adapter. Close any phone app using the adapter first: it talks to one device at a time.
@@ -108,7 +108,7 @@ Plan on about 45 minutes. Most of it is waiting.
 
 **On a Yamaha Disklavier:** the control unit decides which MIDI channels play on the keys; the rest play through its speakers. On the DKC100XG it's FUNCTION > MIDI SETUP > MIDI IN: **PIANO PART CH=01** is the setting the remote expects. Leave "DELAY IN (500ms)" on: it keeps the keys and the speakers in step.
 
-## 4. Make it an app on your phone
+## 4. Make it an app on your phone or tablet
 
 - **iPhone or iPad (Safari):** Share button > **Add to Home Screen**.
 - **Android (Chrome):** menu ⋮ > **Add to Home screen**.

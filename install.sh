@@ -157,7 +157,7 @@ else
   echo "Piano Remote didn't start. Show what went wrong with:  journalctl -u piano-remote -n 40"
 fi
 echo
-echo "On your phone (same Wi-Fi), open:   http://$(hostname).local"
+echo "On a phone, tablet or computer (same Wi-Fi), open:   http://$(hostname).local"
 for ip in $(hostname -I); do case "$ip" in *:*) ;; *) echo "                       or:   http://$ip" ;; esac; done
 echo
 echo "Then on the Piano tab: with a USB MIDI cable, check it's connected; with a Bluetooth adapter,"
