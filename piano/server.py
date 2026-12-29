@@ -39,6 +39,7 @@ DEFAULTS = {
     "volume": 100,           # Piano: how hard the keys strike, 5-150 %
     "speakers": 100,         # Speakers: the other instruments, 0-100 % (100 = as the song was written)
     "softPedal": False,
+    "updateCheck": True,     # ask GitHub for a newer version each time the Piano tab opens (off: only on tap)
     "songSounds": True,      # pass on the songs' own sound setup (XG instruments, reverb) for the speakers      # hold the soft (left) pedal down while songs play
     "quiet": False,          # quiet mode: squeeze every key strike into softFloor..quietMax
     "quietMax": 70, "softFloor": 10,
@@ -184,7 +185,7 @@ def status():
         "page": page_stamp(), "bluetooth": bluetooth_power(),
     })
     for k in ("volume", "speakers", "softPedal", "quiet", "quietMax", "softFloor", "quietNight", "nightStart", "nightEnd",
-              "speed", "transpose", "allPartsOnPiano", "songSounds", "pianoChannel", "skipDrums", "repeat", "shuffle"):
+              "speed", "transpose", "allPartsOnPiano", "songSounds", "updateCheck", "pianoChannel", "skipDrums", "repeat", "shuffle"):
         s[k] = settings[k]
     s["quietNow"] = quiet_now()
     s["title"] = library.title(s["song"]) if s["song"] else None
@@ -423,6 +424,8 @@ def apply_settings(b):
         settings["skipDrums"] = bool(b["skipDrums"])
     if "songSounds" in b:
         settings["songSounds"] = bool(b["songSounds"])
+    if "updateCheck" in b:
+        settings["updateCheck"] = bool(b["updateCheck"])
     if b.get("repeat") in ("off", "one", "all"):
         settings["repeat"] = b["repeat"]
     if "shuffle" in b:

@@ -18,6 +18,8 @@ It was built for, and tested on, one piano: a **Yamaha Disklavier grand with the
 
 **No songs are included.** You add your own (see "Adding songs").
 
+**Privacy:** playing never uses the internet, and nothing about your songs or what you play leaves the Pi. It goes online only to set itself up and for updates. [PRIVACY.md](PRIVACY.md) lists exactly when, why and how.
+
 ## Screenshots
 
 <table>

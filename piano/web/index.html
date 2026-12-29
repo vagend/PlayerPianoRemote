@@ -520,9 +520,10 @@
       <div class="muted" id="updChanges"></div>
       <div class="row-flex">
         <button class="btn pri" id="updNow" type="button" hidden>Install update</button>
-        <button class="btn" id="updCheck" type="button">Check again</button>
+        <button class="btn" id="updCheck" type="button">Check for updates</button>
       </div>
       <div class="muted" id="updLast"></div>
+      <label class="check"><input type="checkbox" id="updAuto"><span>Check for updates when this tab opens<small>Each check asks GitHub whether there's a newer version, and sends nothing else. Off: the Pi checks only when you tap Check for updates. The privacy statement (PRIVACY.md on GitHub) lists every time the program uses the internet.</small></span></label>
     </div>
   </section>
 
@@ -707,7 +708,7 @@ function show(name) {
   if (name === 'library') renderLibrary();
   if (name === 'playlists') renderPlaylists();
   if (name === 'playlist') renderPlaylist();
-  if (name === 'piano') { loadDevices(); loadUpdate(); loadSongStatus(); loadAddress(); }
+  if (name === 'piano') { loadDevices(); loadUpdate(!st || st.updateCheck !== false); loadSongStatus(); loadAddress(); }
   if (name === 'queue' || name === 'now') loadQueue();
   if (st.state !== undefined) render();
   if (name === 'themes') renderThemes();
@@ -803,6 +804,7 @@ function render() {
   $('allParts').checked = !!s.allPartsOnPiano;
   $('skipDrums').checked = !!s.skipDrums;
   $('songSounds').checked = s.songSounds !== false;
+  $('updAuto').checked = s.updateCheck !== false;
   if (s.pianoChannel) $('channel').value = s.pianoChannel;
   $('btCurrent').textContent = s.btAddress ? 'Using ' + (s.btName || 'adapter') + ' (' + s.btAddress + ')' : 'None chosen yet.';
   $('btForget').hidden = !s.btAddress;
@@ -1479,6 +1481,7 @@ async function loadUpdate(check = true) {
       $('updState').innerHTML = '<b style="color:var(--acc)">Update available: version ' + u.latest + '</b> (' + plural(u.behind, 'newer change') + ')';
       $('updChanges').innerHTML = 'What\u2019s new:<br>' + u.changes.map(c => '\u2022 ' + esc(c)).join('<br>') + (u.behind > u.changes.length ? '<br>\u2022 \u2026and ' + (u.behind - u.changes.length) + ' more' : '');
     } else if (check) $('updState').innerHTML = '\u2713 You have the latest version.';
+    else $('updState').textContent = 'Not checked automatically: tap Check for updates to ask GitHub.';
     $('updLast').textContent = u.lastCheck ? 'Last update: ' + u.lastCheck : '';
   } catch (e) {
     if (updInfo?.installing) { updTimer = setTimeout(() => loadUpdate(false), 10000); return; }  // the remote is restarting
@@ -1509,6 +1512,7 @@ $('test').onclick = async () => { if (await act('/api/test')) toast('Playing a t
 $('testSoft').onclick = async () => { if (await act('/api/test', { soft: true })) toast('Playing 10 notes at strength ' + $('softFloor').value + '. Listen for any that stay silent.'); };
 $('allParts').onchange = () => act('/api/settings', { allPartsOnPiano: $('allParts').checked });
 $('skipDrums').onchange = () => act('/api/settings', { skipDrums: $('skipDrums').checked });
+$('updAuto').onchange = () => act('/api/settings', { updateCheck: $('updAuto').checked });
 $('songSounds').onchange = () => act('/api/settings', { songSounds: $('songSounds').checked });
 for (let c = 1; c <= 16; c++) { const o = document.createElement('option'); o.value = c; o.textContent = 'Channel ' + c; $('channel').append(o); }
 $('channel').onchange = () => act('/api/settings', { pianoChannel: +$('channel').value });
